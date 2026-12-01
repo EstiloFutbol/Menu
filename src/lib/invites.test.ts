@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatInviteCode, inviteCodeFromUrl, inviteLink, inviteShareText, inviteStatus, normalizeInviteCode, type AppInvite } from './invites'
+import { formatInviteCode, inviteCodeFromUrl, inviteInfoFromRpc, inviteLink, inviteMessage, inviteShareText, inviteStatus, normalizeInviteCode, signupInviteData, type AppInvite } from './invites'
 
 const invite = (patch: Partial<AppInvite> = {}): AppInvite => ({
   code: 'K7MQ2PXA', created_at: '2026-11-23T10:00:00Z', expires_at: '2026-11-30T10:00:00Z', revoked_at: null, used_email: null, used_at: null, ...patch,
@@ -31,5 +31,16 @@ describe('invitaciones', () => {
     const household = inviteShareText('K7MQ2PXA', 'Casa')
     expect(household).toMatch(/mi hogar «Casa».*K7MQ-2PXA/)
     expect(household).toMatch(/Unirme a un hogar/)
+  })
+
+  it('dice quién invita y a qué hogar, y lo manda tal cual al crear la cuenta', () => {
+    expect(inviteInfoFromRpc({ valid: false })).toBeNull()
+    expect(inviteInfoFromRpc(null)).toBeNull()
+    const hogar = inviteInfoFromRpc({ valid: true, kind: 'household', household_name: 'Casa', inviter_name: 'Ana' })!
+    expect(inviteMessage(hogar)).toMatch(/^Ana te invita a su hogar «Casa»/)
+    expect(signupInviteData('k7mq-2pxa', hogar)).toEqual({ invite_code: 'K7MQ2PXA', invite_kind: 'household', household_name: 'Casa', inviter_name: 'Ana', lang: 'es' })
+    const app = inviteInfoFromRpc({ valid: true, kind: 'app', household_name: null, inviter_name: null })!
+    expect(inviteMessage(app)).toMatch(/^Alguien que usa Menu te invita a usar Menu/)
+    expect(signupInviteData('K7MQ2PXA', app)).toEqual({ invite_code: 'K7MQ2PXA', invite_kind: 'app', lang: 'es' })
   })
 })

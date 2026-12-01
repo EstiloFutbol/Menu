@@ -70,3 +70,36 @@ export function inviteShareText(code: string, householdName?: string | null) {
     ? `Te invito a mi hogar «${householdName}» en Menu, para compartir el menú, la compra y la despensa. Tu código es ${formatted}. Si aún no tienes cuenta, créala con el enlace; si ya la tienes, ve a Ajustes → Hogar → Unirme a un hogar.`
     : `Te invito a Menu, la app para planificar el menú, la compra y la despensa. Tu código de invitación es ${formatted}.`
 }
+
+// Lo que la pantalla de registro sabe de una invitación válida (app_invite_info).
+export type InviteInfo = { kind: InviteKind; householdName: string | null; inviterName: string | null }
+
+export function inviteInfoFromRpc(data: unknown): InviteInfo | null {
+  const row = data as { valid?: unknown; kind?: unknown; household_name?: unknown; inviter_name?: unknown } | null
+  if (!row || row.valid !== true) return null
+  return {
+    kind: row.kind === 'household' ? 'household' : 'app',
+    householdName: typeof row.household_name === 'string' ? row.household_name : null,
+    inviterName: typeof row.inviter_name === 'string' ? row.inviter_name : null,
+  }
+}
+
+// «Ana te invita a su hogar «Casa»…»: se ve al crear la cuenta.
+export function inviteMessage(info: InviteInfo): string {
+  const who = info.inviterName ?? 'Alguien que usa Menu'
+  return info.kind === 'household' && info.householdName
+    ? `${who} te invita a su hogar «${info.householdName}». Al crear la cuenta entrarás directamente en él y compartiréis menú, recetas, compra y despensa.`
+    : `${who} te invita a usar Menu. Tendrás tu propio hogar para planificar el menú, la compra y la despensa.`
+}
+
+// Datos que se mandan al crear la cuenta y usa el correo de confirmación. Tienen que ser
+// exactamente los de la invitación: la base de datos rechaza el alta si no coinciden.
+export function signupInviteData(code: string, info: InviteInfo, lang = 'es') {
+  return {
+    invite_code: normalizeInviteCode(code),
+    invite_kind: info.kind,
+    ...(info.kind === 'household' && info.householdName ? { household_name: info.householdName } : {}),
+    ...(info.inviterName ? { inviter_name: info.inviterName } : {}),
+    lang,
+  }
+}

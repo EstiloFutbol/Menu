@@ -514,4 +514,38 @@ do $$ begin
 end $$;
 reset role;
 
+-- 16. Datos de la invitación para el correo de confirmación: los de verdad o nada.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update public._codes set code = (public.create_app_invite('household')).code where name = 'hogar';
+reset role;
+grant select on public._codes to anon;
+set role anon;
+do $$
+declare v_info jsonb := public.app_invite_info((select code from public._codes where name = 'hogar'));
+begin
+  assert v_info->>'valid' = 'true' and v_info->>'kind' = 'household', format('información de invitación inesperada: %s', v_info);
+  assert v_info->>'household_name' = 'Casa' and v_info->>'inviter_name' = 'Ana', format('no dice el hogar ni quién invita: %s', v_info);
+  assert public.app_invite_info('ZZZZZZZZ') = '{"valid": false}'::jsonb, 'un código inventado da información';
+end $$;
+reset role;
+do $$
+declare v_code text := (select code from public._codes where name = 'hogar');
+begin
+  -- Datos falsos en el alta: se rechaza y el código sigue sin usar.
+  begin
+    insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000f', 'fede@prueba.es',
+      jsonb_build_object('invite_code', v_code, 'household_name', 'Banco Falso', 'inviter_name', 'Ana'));
+    raise exception 'se aceptó un alta con un hogar falso en el correo';
+  exception when raise_exception then
+    if sqlerrm <> 'Invalid invite code' then raise; end if;
+  end;
+  assert (select used_at from public.app_invites where code = v_code) is null, 'el alta rechazada gastó el código';
+  -- Con los datos de verdad, entra.
+  insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000f', 'fede@prueba.es',
+    jsonb_build_object('invite_code', v_code, 'household_name', 'Casa', 'inviter_name', 'Ana', 'lang', 'es'));
+  assert (select used_email from public.app_invites where code = v_code) = 'fede@prueba.es', 'no se usó la invitación';
+end $$;
+select public._nothing_lost('correo de invitación');
+
 select 'OK: compartir el hogar, el modo sencillo, los cambios en vivo y los tutoriales no pierden nada' as resultado;
