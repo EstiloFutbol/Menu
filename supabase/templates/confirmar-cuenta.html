@@ -15,7 +15,7 @@
 <title>Confirma tu correo</title>
 </head>
 <body style="margin:0;padding:0;background:#f7f7f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#171717;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{ if .Data.household_name }}Confirma tu correo para entrar en el hogar «{{ .Data.household_name }}».{{ else }}Confirma tu correo para empezar a usar Menu.{{ end }}</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{ if .Data.household_name }}Confirma tu correo para entrar en su hogar de Menu.{{ else }}Confirma tu correo para empezar a usar Menu.{{ end }}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f7f5;padding:32px 16px;">
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
@@ -28,8 +28,8 @@
       <tr><td style="background:#ffffff;border:1px solid #e5e5e5;border-radius:24px;padding:32px 28px;">
         {{ if .Data.household_name }}
         <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#047857;">Invitación a un hogar</p>
-        <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.4px;">{{ if .Data.inviter_name }}{{ .Data.inviter_name }} te invita{{ else }}Te han invitado{{ end }} a «{{ .Data.household_name }}»</h1>
-        <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#525252;">Ya has creado tu cuenta en Menu. Confirma tu correo y entrarás directamente en el hogar <strong style="color:#171717;">«{{ .Data.household_name }}»</strong>: compartiréis el menú de la semana, las recetas, la lista de la compra y la despensa.</p>
+        <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.4px;">{{ if .Data.inviter_name }}{{ .Data.inviter_name }} te invita a su hogar{{ else }}Te han invitado a un hogar{{ end }}</h1>
+        <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#525252;">Ya has creado tu cuenta en Menu. Confirma tu correo y entrarás directamente en su hogar: compartiréis el menú de la semana, las recetas, la lista de la compra y la despensa.</p>
         {{ else }}
         <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.4px;">Te damos la bienvenida a Menu</h1>
         <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#525252;">Ya has creado tu cuenta{{ if .Data.inviter_name }} con la invitación de <strong style="color:#171717;">{{ .Data.inviter_name }}</strong>{{ end }}. Confirma tu correo para empezar a planificar el menú de la semana, la compra y la despensa.</p>

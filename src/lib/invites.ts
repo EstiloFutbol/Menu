@@ -88,7 +88,7 @@ export function inviteInfoFromRpc(data: unknown): InviteInfo | null {
 export function inviteMessage(info: InviteInfo): string {
   const who = info.inviterName ?? 'Alguien que usa Menu'
   return info.kind === 'household' && info.householdName
-    ? `${who} te invita a su hogar «${info.householdName}». Al crear la cuenta entrarás directamente en él y compartiréis menú, recetas, compra y despensa.`
+    ? `${who} te invita a su hogar. Al crear la cuenta entrarás directamente en él y compartiréis menú, recetas, compra y despensa.`
     : `${who} te invita a usar Menu. Tendrás tu propio hogar para planificar el menú, la compra y la despensa.`
 }
 

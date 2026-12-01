@@ -2,7 +2,7 @@ import { Check, Home, LogOut, Pencil, Users } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { friendlyError } from '../lib/errors'
 import {
-  copySummary, joinHousehold, leaveHousehold, loadHouseholdMembers, removeHouseholdMember, renameHousehold, switchHousehold,
+  copySummary, joinHousehold, memberName, leaveHousehold, loadHouseholdMembers, removeHouseholdMember, renameHousehold, switchHousehold,
   useHouseholds, type Household, type HouseholdMember,
 } from '../lib/household'
 import { clearPendingInviteCode, formatInviteCode, normalizeInviteCode, pendingInviteCode } from '../lib/invites'
@@ -79,7 +79,7 @@ function CurrentHouseholdCard({ household, onLeft }: { household: Household; onL
   }
 
   async function remove(member: HouseholdMember) {
-    const who = member.email ?? 'esta persona'
+    const who = member.email || member.displayName ? memberName(member) : 'esta persona'
     if (!window.confirm(`¿Quitar a ${who} de «${household.name}»? No se borra nada de lo que añadió y volverá a su hogar personal.`)) return
     setNotice(null)
     try { await removeHouseholdMember(household.id, member.userId); await load(); setNotice({ kind: 'ok', text: `${who} ya no está en el hogar.` }) }
@@ -110,7 +110,8 @@ function CurrentHouseholdCard({ household, onLeft }: { household: Household; onL
     <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl border border-neutral-200">
       {members.map((member) => <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-neutral-900">{member.email ?? 'Cuenta borrada'}{member.isMe && <span className="font-normal text-neutral-400"> (tú)</span>}</p>
+          <p className="truncate text-sm font-medium text-neutral-900">{member.email || member.displayName ? memberName(member) : 'Cuenta borrada'}{member.isMe && <span className="font-normal text-neutral-400"> (tú)</span>}</p>
+          {member.email && <p className="truncate text-xs text-neutral-400">{member.email}</p>}
           <p className="text-xs text-neutral-500">{member.role === 'owner' ? 'Responsable' : 'Miembro'} · desde el {new Date(member.joinedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
         </div>
         {isOwner && !member.isMe && <button type="button" onClick={() => void remove(member)} className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50">Quitar</button>}

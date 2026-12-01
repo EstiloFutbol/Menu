@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authorLabel, copySummary, currentHousehold, householdFromRow, memberFromRow, shortName } from './household'
+import { authorLabel, copySummary, currentHousehold, householdFromRow, memberFromRow, memberName, shortName } from './household'
 
 const row = (patch: Record<string, unknown> = {}) => ({ id: 'h1', name: 'Hogar de ana', is_personal: true, role: 'owner', member_count: 1, is_current: false, ...patch })
 
@@ -7,7 +7,7 @@ describe('hogares', () => {
   it('convierte las filas de la base de datos', () => {
     expect(householdFromRow(row())).toEqual({ id: 'h1', name: 'Hogar de ana', isPersonal: true, role: 'owner', memberCount: 1, isCurrent: false })
     expect(householdFromRow(row({ is_personal: null, role: 'raro', member_count: null })).role).toBe('member')
-    expect(memberFromRow({ user_id: 'u', email: null, role: 'owner', joined_at: '2026-11-23', is_me: null })).toEqual({ userId: 'u', email: null, role: 'owner', joinedAt: '2026-11-23', isMe: false })
+    expect(memberFromRow({ user_id: 'u', email: null, role: 'owner', joined_at: '2026-11-23', is_me: null })).toEqual({ userId: 'u', email: null, displayName: null, role: 'owner', joinedAt: '2026-11-23', isMe: false })
   })
 
   it('el hogar actual es el marcado; si no hay ninguno, el personal', () => {
@@ -35,5 +35,10 @@ describe('hogares', () => {
     expect(authorLabel('c', [ana, beto])).toBe('por alguien que ya no está en el hogar')
     expect(authorLabel(null, [ana, beto])).toBeNull()
     expect(authorLabel('a', [ana])).toBeNull()
+    // Con nombre visible puesto, se usa ese.
+    const jose = memberFromRow({ user_id: 'j', email: 'joseluis8080@correo.es', display_name: ' Jose ', role: 'member', joined_at: '', is_me: false })
+    expect(authorLabel('j', [ana, jose])).toBe('por Jose')
+    expect(memberName(jose)).toBe('Jose')
+    expect(memberName(beto)).toBe('Beto.lopez')
   })
 })
