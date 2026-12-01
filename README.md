@@ -239,6 +239,10 @@ La migración `20261201000100_invite_email_info.sql` permite que el correo de co
 
 **Plantilla del correo**: `supabase/templates/confirmar-cuenta.html`. Se pega en Supabase → Authentication → Emails → **Confirm signup**, con el asunto «Confirma tu correo para entrar en Menu». El repo es la copia buena de la plantilla: si se cambia, se cambia aquí y se vuelve a pegar. Supabase analiza todo el archivo como plantilla de Go, también los comentarios: un `{{ … }}` que no sea una de nuestras variables hace que el correo no se envíe. Un test (`src/lib/email-templates.test.ts`) lo comprueba.
 
+La migración `20261202000100_display_name.sql` añade el nombre visible de cada persona: `user_settings.display_name`, que se cambia en Ajustes → Cuenta → Tu nombre.
+- Si está vacío, se usa lo que va antes de la @ del correo.
+- Lo usan las invitaciones (`invite_inviter_name`) y la nueva `household_people()`, que devuelve las personas del hogar con su nombre. `household_member_list` se deja tal cual.
+
 ### Probar las migraciones
 
 `npm run test:db` levanta un PostgreSQL 16 temporal (necesita `initdb`, `pg_ctl` y `psql`; ruta configurable con `PG_BIN`) y hace lo siguiente:

@@ -91,3 +91,10 @@ button {
     color: #059669;
   }
 }
+
+/* Edge y el antiguo Internet Explorer añaden su propio ojo (y una X) a los campos de
+   contraseña mientras escribes. La app ya tiene su botón de ojo: se ocultan los del navegador. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

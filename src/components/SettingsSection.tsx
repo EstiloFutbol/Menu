@@ -7,7 +7,7 @@ import { backupFileName, buildBackup, countRows, EXPORT_TABLES, type ExportRow, 
 import { validateNewPassword } from '../lib/password'
 import { supabase } from '../lib/supabase'
 import HouseholdSettings from './HouseholdSettings'
-import { useHouseholds } from '../lib/household'
+import { forgetHouseholdMembers, useHouseholds } from '../lib/household'
 import { pendingInviteCode } from '../lib/invites'
 import changelogText from '../../CHANGELOG.md?raw'
 import { formatChangelogDate, parseChangelog } from '../lib/changelog'
@@ -42,6 +42,53 @@ const buttonClass = 'rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 
 function NoticeText({ notice }: { notice: Notice }) {
   if (!notice) return null
   return <p role={notice.kind === 'error' ? 'alert' : 'status'} className={`mt-3 text-sm ${notice.kind === 'ok' ? 'text-emerald-700' : 'text-red-600'}`}>{notice.text}</p>
+}
+
+// Tu nombre: así te ven en las invitaciones («Jose te invita a su hogar») y en tu hogar.
+function NameCard() {
+  const [name, setName] = useState('')
+  const [saved, setSaved] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState<Notice>(null)
+
+  useEffect(() => {
+    let active = true
+    void supabase?.from('user_settings').select('*').maybeSingle().then(({ data }) => {
+      const value = ((data as { display_name?: string | null } | null)?.display_name ?? '').trim()
+      if (active) { setName(value); setSaved(value) }
+    })
+    return () => { active = false }
+  }, [])
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase) return
+    const clean = name.trim()
+    if (clean.length > 40) { setNotice({ kind: 'error', text: 'El nombre puede tener como mucho 40 caracteres.' }); return }
+    setSaving(true); setNotice(null)
+    try {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const userId = sessionData.session?.user.id
+      if (!userId) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.')
+      const { error } = await supabase.from('user_settings').upsert({ user_id: userId, display_name: clean || null })
+      if (error) throw /display_name/.test(error.message) ? new Error('Falta aplicar en Supabase la migración 20261202000100_display_name.sql.') : error
+      setSaved(clean)
+      forgetHouseholdMembers()
+      setNotice({ kind: 'ok', text: clean ? `Listo: te verán como «${clean}».` : 'Listo: se usará el nombre de tu correo.' })
+    } catch (error) {
+      setNotice({ kind: 'error', text: friendlyError(error, 'No se ha podido guardar el nombre.') })
+    } finally { setSaving(false) }
+  }
+
+  return <section className={card}>
+    <h2 className="text-base font-semibold">Tu nombre</h2>
+    <p className="mt-2 text-sm text-neutral-500">Así te verán las personas de tu hogar y quien reciba tus invitaciones («{name.trim() || 'Jose'} te invita a su hogar»).</p>
+    <form onSubmit={save} className="mt-3 flex gap-2">
+      <input aria-label="Tu nombre" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Por ejemplo, Jose" className={inputClass} />
+      <button type="submit" disabled={saving || name.trim() === saved} className="shrink-0 rounded-2xl bg-neutral-900 px-4 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar'}</button>
+    </form>
+    <NoticeText notice={notice} />
+  </section>
 }
 
 function AccountTab() {
@@ -158,6 +205,8 @@ function AccountTab() {
 
   return (
     <div className="space-y-4">
+      <NameCard />
+
       <section className={card}>
         <h2 className="text-base font-semibold">Sesión</h2>
         <p className="mt-2 text-sm text-neutral-500">Correo: <span className="font-medium text-neutral-900">{email ?? '—'}</span></p>

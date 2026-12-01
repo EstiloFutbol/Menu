@@ -6,6 +6,13 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.10 — 2026-12-02
+
+- Nuevo «Tu nombre» en Ajustes → Cuenta: es el nombre que ven los demás («Jose te invita a su hogar», «consumido por Jose»). Si no lo pones, se usa lo que va antes de la @ de tu correo.
+- Invitaciones a un hogar: el texto ahora es más corto, «Jose te invita a su hogar», en la pantalla de crear cuenta y en el correo.
+- En Ajustes → Hogar, cada persona aparece con su nombre y, debajo, su correo.
+- Contraseñas: quitado el segundo ojo que añadía el navegador (Edge) mientras escribías; queda solo el de la app.
+
 ## 0.6.9 — 2026-12-01
 
 - Contraseñas: al entrar, al crear la cuenta y al cambiar la contraseña hay un botón con un ojo para ver lo que has escrito y comprobar que está bien.
