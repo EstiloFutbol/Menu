@@ -5,6 +5,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/errors'
 import { clearPendingInviteCode, formatInviteCode, inviteCodeFromUrl, inviteInfoFromRpc, inviteMessage, normalizeInviteCode, savePendingInviteCode, signupInviteData, type InviteInfo } from '../lib/invites'
 import { validateNewPassword } from '../lib/password'
+import { PasswordInput } from './PasswordInput'
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -174,11 +175,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
             </label>
             <label className="block">
               <span className="text-sm font-medium text-neutral-700">Contraseña</span>
-              <input type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-neutral-400" />
+              <PasswordInput autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-neutral-400" />
             </label>
             <label className="block">
               <span className="text-sm font-medium text-neutral-700">Repite la contraseña</span>
-              <input type="password" autoComplete="new-password" required value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-neutral-400" />
+              <PasswordInput autoComplete="new-password" required value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-neutral-400" />
             </label>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
@@ -203,8 +204,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             </label>
             <label className="block">
               <span className="text-sm font-medium text-neutral-700">Contraseña</span>
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="current-password"
                 required
                 value={password}
