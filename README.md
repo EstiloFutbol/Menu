@@ -237,7 +237,7 @@ La migración `20261201000100_invite_email_info.sql` permite que el correo de co
 - La app manda esos datos al crear la cuenta (`household_name`, `inviter_name`, `invite_kind` y `lang`).
 - El trigger `require_app_invite` rechaza el alta si no coinciden con los de verdad, así que el correo nunca dice algo falso.
 
-**Plantilla del correo**: `supabase/templates/confirmar-cuenta.html`. Se pega en Supabase → Authentication → Emails → **Confirm signup**, con el asunto «Confirma tu correo para entrar en Menu». El repo es la copia buena de la plantilla: si se cambia, se cambia aquí y se vuelve a pegar.
+**Plantilla del correo**: `supabase/templates/confirmar-cuenta.html`. Se pega en Supabase → Authentication → Emails → **Confirm signup**, con el asunto «Confirma tu correo para entrar en Menu». El repo es la copia buena de la plantilla: si se cambia, se cambia aquí y se vuelve a pegar. Supabase analiza todo el archivo como plantilla de Go, también los comentarios: un `{{ … }}` que no sea una de nuestras variables hace que el correo no se envíe. Un test (`src/lib/email-templates.test.ts`) lo comprueba.
 
 ### Probar las migraciones
 

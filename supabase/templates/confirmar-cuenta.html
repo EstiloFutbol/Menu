@@ -1,8 +1,9 @@
 <!--
   Correo «Confirm signup» de Supabase (Authentication → Emails → Confirm signup).
   Asunto: Confirma tu correo para entrar en Menu
-  Variables de Supabase: {{ .ConfirmationURL }} y {{ .Data.* }}, que son los datos de la invitación que
-  manda la app al crear la cuenta y que la base de datos comprueba (household_name, inviter_name).
+  Usa el enlace de confirmación y los datos de la invitación (household_name, inviter_name),
+  que manda la app al crear la cuenta y comprueba la base de datos. Ojo: Supabase analiza
+  TODO el archivo como plantilla de Go, también los comentarios; aquí no puede haber llaves dobles.
   Estilos en línea y tablas, para que se vea bien en Gmail, Outlook y el móvil.
 -->
 <!doctype html>
