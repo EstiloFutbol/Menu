@@ -37,7 +37,7 @@ describe('invitaciones', () => {
     expect(inviteInfoFromRpc({ valid: false })).toBeNull()
     expect(inviteInfoFromRpc(null)).toBeNull()
     const hogar = inviteInfoFromRpc({ valid: true, kind: 'household', household_name: 'Casa', inviter_name: 'Ana' })!
-    expect(inviteMessage(hogar)).toMatch(/^Ana te invita a su hogar «Casa»/)
+    expect(inviteMessage(hogar)).toBe('Ana te invita a su hogar. Al crear la cuenta entrarás directamente en él y compartiréis menú, recetas, compra y despensa.')
     expect(signupInviteData('k7mq-2pxa', hogar)).toEqual({ invite_code: 'K7MQ2PXA', invite_kind: 'household', household_name: 'Casa', inviter_name: 'Ana', lang: 'es' })
     const app = inviteInfoFromRpc({ valid: true, kind: 'app', household_name: null, inviter_name: null })!
     expect(inviteMessage(app)).toMatch(/^Alguien que usa Menu te invita a usar Menu/)

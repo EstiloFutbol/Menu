@@ -21,13 +21,15 @@ export type Household = {
 export type HouseholdMember = {
   userId: string
   email: string | null
+  // Nombre que se ve: el que ha puesto en Ajustes o, si no, lo de antes de la @.
+  displayName: string | null
   role: HouseholdRole
   joinedAt: string
   isMe: boolean
 }
 
 type HouseholdRow = { id: string; name: string; is_personal: boolean | null; role: string; member_count: number | null; is_current: boolean | null }
-type MemberRow = { user_id: string; email: string | null; role: string; joined_at: string; is_me: boolean | null }
+type MemberRow = { user_id: string; email: string | null; display_name?: string | null; role: string; joined_at: string; is_me: boolean | null }
 
 export function householdFromRow(row: HouseholdRow): Household {
   return {
@@ -41,7 +43,7 @@ export function householdFromRow(row: HouseholdRow): Household {
 }
 
 export function memberFromRow(row: MemberRow): HouseholdMember {
-  return { userId: row.user_id, email: row.email, role: row.role === 'owner' ? 'owner' : 'member', joinedAt: row.joined_at, isMe: Boolean(row.is_me) }
+  return { userId: row.user_id, email: row.email, displayName: row.display_name?.trim() || null, role: row.role === 'owner' ? 'owner' : 'member', joinedAt: row.joined_at, isMe: Boolean(row.is_me) }
 }
 
 export function currentHousehold(households: Household[]) {
@@ -134,8 +136,14 @@ export async function renameHousehold(householdId: string, name: string) {
 }
 
 export async function loadHouseholdMembers(householdId: string) {
-  const rows = await rpc<MemberRow[]>('household_member_list', { p_household_id: householdId })
-  return (rows ?? []).map(memberFromRow)
+  // household_people da también el nombre visible; si aún no está en Supabase, la de antes.
+  try {
+    const rows = await rpc<MemberRow[]>('household_people', { p_household_id: householdId })
+    return (rows ?? []).map(memberFromRow)
+  } catch {
+    const rows = await rpc<MemberRow[]>('household_member_list', { p_household_id: householdId })
+    return (rows ?? []).map(memberFromRow)
+  }
 }
 
 onAppReturn(() => loadHouseholds(true))
@@ -160,8 +168,16 @@ export function authorLabel(userId: string | null | undefined, members: Househol
   if (!userId || members.length < 2) return null
   const member = members.find((candidate) => candidate.userId === userId)
   if (!member) return 'por alguien que ya no está en el hogar'
-  return member.isMe ? 'por ti' : `por ${shortName(member.email)}`
+  return member.isMe ? 'por ti' : `por ${memberName(member)}`
 }
+
+// Cómo se llama a una persona en la app.
+export function memberName(member: Pick<HouseholdMember, 'displayName' | 'email'>): string {
+  return member.displayName ?? shortName(member.email)
+}
+
+// Tras cambiar tu nombre, que las listas de personas lo vuelvan a pedir.
+export function forgetHouseholdMembers() { membersCache = null }
 
 let membersCache: { key: string; members: HouseholdMember[] } | null = null
 

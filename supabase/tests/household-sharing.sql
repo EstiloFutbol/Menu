@@ -548,4 +548,27 @@ begin
 end $$;
 select public._nothing_lost('correo de invitación');
 
+-- 17. Nombre visible: se usa en las invitaciones y en las personas del hogar.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  update public.user_settings set display_name = 'Anita' where user_id = auth.uid();
+  assert found, 'Ana no tiene fila de preferencias';
+  assert (select display_name from public.household_people(public.current_household_id()) where is_me) = 'Anita', 'no sale el nombre visible';
+  assert (select display_name from public.household_people(public.current_household_id()) where email = 'dani@prueba.es') = 'Dani', 'sin nombre puesto no sale el del correo';
+  begin
+    update public.user_settings set display_name = '   ' where user_id = auth.uid();
+    raise exception 'se aceptó un nombre vacío';
+  exception when check_violation then null;
+  end;
+end $$;
+update public._codes set code = (public.create_app_invite('household')).code where name = 'hogar';
+reset role;
+set role anon;
+do $$ begin
+  assert public.app_invite_info((select code from public._codes where name = 'hogar'))->>'inviter_name' = 'Anita', 'la invitación no usa el nombre visible';
+end $$;
+reset role;
+select public._nothing_lost('nombre visible');
+
 select 'OK: compartir el hogar, el modo sencillo, los cambios en vivo y los tutoriales no pierden nada' as resultado;
