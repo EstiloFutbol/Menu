@@ -14,6 +14,7 @@ import { formatChangelogDate, parseChangelog } from '../lib/changelog'
 import { HelpCircle } from 'lucide-react'
 import { requestTutorial, resetTutorials, useRequestedTab, useTutorial } from '../lib/tutorial'
 import { TUTORIALS, tutorialsForMode } from '../lib/tutorials'
+import { PasswordInput } from './PasswordInput'
 
 const changelog = parseChangelog(changelogText)
 const buildDate = new Date(__APP_BUILD_DATE__)
@@ -171,10 +172,10 @@ function AccountTab() {
         <h2 className="text-base font-semibold">Cambiar contraseña</h2>
         <form onSubmit={changePassword} className="mt-3 space-y-3">
           <label className="block text-sm text-neutral-600">Contraseña nueva
-            <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} mt-1`} />
+            <PasswordInput autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} mt-1`} />
           </label>
           <label className="block text-sm text-neutral-600">Repite la contraseña
-            <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} className={`${inputClass} mt-1`} />
+            <PasswordInput autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} className={`${inputClass} mt-1`} />
           </label>
           <button type="submit" disabled={saving} className="rounded-2xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Cambiar contraseña'}</button>
         </form>

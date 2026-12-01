@@ -3,8 +3,9 @@ import { LockKeyhole, MailCheck } from 'lucide-react'
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/errors'
-import { clearPendingInviteCode, formatInviteCode, inviteCodeFromUrl, normalizeInviteCode, savePendingInviteCode } from '../lib/invites'
+import { clearPendingInviteCode, formatInviteCode, inviteCodeFromUrl, inviteInfoFromRpc, inviteMessage, normalizeInviteCode, savePendingInviteCode, signupInviteData, type InviteInfo } from '../lib/invites'
 import { validateNewPassword } from '../lib/password'
+import { PasswordInput } from './PasswordInput'
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -19,6 +20,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [inviteCode, setInviteCode] = useState(() => formatInviteCode(inviteCodeFromUrl(window.location.href) ?? ''))
   const [repeatPassword, setRepeatPassword] = useState('')
   const [signupEmail, setSignupEmail] = useState<string | null>(null)
+  // Quién invita y a qué hogar, para decirlo en la pantalla y en el correo de confirmación.
+  const [inviteInfo, setInviteInfo] = useState<InviteInfo | null>(null)
+
+  useEffect(() => {
+    const code = normalizeInviteCode(inviteCode)
+    if (mode !== 'signup' || code.length !== 8 || !supabase) { setInviteInfo(null); return }
+    let active = true
+    void supabase.rpc('app_invite_info', { p_code: code }).then(({ data }) => { if (active) setInviteInfo(inviteInfoFromRpc(data)) })
+    return () => { active = false }
+  }, [inviteCode, mode])
 
   useEffect(() => {
     // Se quita el código de la barra de direcciones para que no se quede en el historial.
@@ -78,8 +89,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
     setSubmitting(true)
     setError(null)
     // Se comprueba el código antes para dar un mensaje claro; la base de datos lo vuelve a comprobar al crear la cuenta.
-    const { data: valid, error: checkError } = await supabase.rpc('check_app_invite', { p_code: code })
-    if (checkError || !valid) {
+    const { data: infoData, error: checkError } = await supabase.rpc('app_invite_info', { p_code: code })
+    const info = inviteInfoFromRpc(infoData)
+    if (checkError || !info) {
       setError(checkError ? 'Ahora mismo no se pueden crear cuentas nuevas.' : 'El código de invitación no es válido, ha caducado o ya se usó.')
       setSubmitting(false)
       return
@@ -87,7 +99,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
     const { data, error: signupError } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { invite_code: code }, emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).toString() },
+      // Los datos de la invitación van al correo de confirmación; la base de datos comprueba que son los de verdad.
+      options: { data: signupInviteData(code, info), emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).toString() },
     })
     setSubmitting(false)
     if (signupError) { setError(friendlyError(signupError, 'No se pudo crear la cuenta.')); return }
@@ -140,7 +153,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
             </div>
           ) : mode === 'signup' ? (
           <form onSubmit={handleSignup} className="mt-7 space-y-4">
-            <p className="rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-600">Para crear una cuenta necesitas el código de invitación de alguien que ya usa Menu.</p>
+            {inviteInfo
+              ? <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{inviteMessage(inviteInfo)}</p>
+              : <p className="rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-600">Para crear una cuenta necesitas el código de invitación de alguien que ya usa Menu.</p>}
             <label className="block">
               <span className="text-sm font-medium text-neutral-700">Código de invitación</span>
               <input
@@ -160,11 +175,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
             </label>
             <label className="block">
               <span className="text-sm font-medium text-neutral-700">Contraseña</span>
-              <input type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-neutral-400" />
+              <PasswordInput autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-neutral-400" />
             </label>
             <label className="block">
               <span className="text-sm font-medium text-neutral-700">Repite la contraseña</span>
-              <input type="password" autoComplete="new-password" required value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-neutral-400" />
+              <PasswordInput autoComplete="new-password" required value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} className="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-neutral-400" />
             </label>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
@@ -189,8 +204,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             </label>
             <label className="block">
               <span className="text-sm font-medium text-neutral-700">Contraseña</span>
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="current-password"
                 required
                 value={password}

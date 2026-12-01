@@ -232,6 +232,13 @@ La migración `20261128000100_realtime.sql` es la **fase 4: cambios en vivo**. A
 
 La migración `20261129000100_tutorials.sql` guarda en `user_settings.tutorials_seen` qué tutoriales ha visto o saltado cada persona (`mark_tutorial_seen`, `reset_tutorials`). Empieza vacía también para las cuentas que ya existían. Los textos están en `src/lib/tutorials.ts`. Cada paso señala un elemento con `data-tour="…"`, y un test comprueba que todos existen.
 
+La migración `20261201000100_invite_email_info.sql` permite que el correo de confirmación diga quién invita y a qué hogar:
+- `app_invite_info(código)` devuelve, sin sesión, el tipo de invitación, el hogar y quién invita, si el código vale.
+- La app manda esos datos al crear la cuenta (`household_name`, `inviter_name`, `invite_kind` y `lang`).
+- El trigger `require_app_invite` rechaza el alta si no coinciden con los de verdad, así que el correo nunca dice algo falso.
+
+**Plantilla del correo**: `supabase/templates/confirmar-cuenta.html`. Se pega en Supabase → Authentication → Emails → **Confirm signup**, con el asunto «Confirma tu correo para entrar en Menu». El repo es la copia buena de la plantilla: si se cambia, se cambia aquí y se vuelve a pegar. Supabase analiza todo el archivo como plantilla de Go, también los comentarios: un `{{ … }}` que no sea una de nuestras variables hace que el correo no se envíe. Un test (`src/lib/email-templates.test.ts`) lo comprueba.
+
 ### Probar las migraciones
 
 `npm run test:db` levanta un PostgreSQL 16 temporal (necesita `initdb`, `pg_ctl` y `psql`; ruta configurable con `PG_BIN`) y hace lo siguiente:
@@ -344,7 +351,7 @@ Dependabot propone cada semana actualizaciones de npm y cada mes actualizaciones
 
 ## Estrategia de desarrollo
 
-Los cambios se desarrollan en ramas de trabajo y se integran en `main` mediante pull request. `main` representa la versión desplegable de la aplicación.
+Los cambios se desarrollan en ramas de trabajo y se integran en **`desarrollo`** mediante pull request; ahí pasan los tests y el build. Para sacar versión, una PR `desarrollo → main`. `main` es la app publicada: solo se publica lo que llega a `main`.
 
 ## Licencia
 

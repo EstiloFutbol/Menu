@@ -6,6 +6,16 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.9 — 2026-12-01
+
+- Contraseñas: al entrar, al crear la cuenta y al cambiar la contraseña hay un botón con un ojo para ver lo que has escrito y comprobar que está bien.
+- Correo de confirmación: arreglado un fallo en la plantilla que impedía enviarlo («Error sending confirmation email»).
+
+## 0.6.8 — 2026-12-01
+
+- Crear cuenta con invitación: la pantalla dice quién te invita y, si es a un hogar, a cuál («Ana te invita a su hogar «Casa»»).
+- El correo para confirmar la cuenta tiene un diseño nuevo, en español. Dice quién te invita y a qué hogar vas a entrar.
+
 ## 0.6.7 — 2026-11-28
 
 - Menu pasa a ser software libre, con licencia AGPL-3.0: cualquiera puede ver y mejorar el código, y quien haga su propia versión tiene que compartir sus cambios. En Ajustes → Cuenta → Sobre la app hay un enlace al código fuente.
