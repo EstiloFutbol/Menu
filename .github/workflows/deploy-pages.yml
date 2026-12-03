@@ -1,6 +1,8 @@
 name: Test, build and deploy
 
-# Las PRs a desarrollo y a main pasan los tests y el build. Solo main se publica.
+# Las PRs y los pushes a desarrollo y a main pasan los tests y el build.
+# Publicar la app SOLO se hace a mano (Run workflow en main) o desde la publicación nocturna
+# del centro de mando (4:00, después de la copia y de las migraciones). Mergear en main ya no publica.
 on:
   pull_request:
     branches: [main, desarrollo]
@@ -43,17 +45,17 @@ jobs:
         run: npm run build
 
       - name: Configure Pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
