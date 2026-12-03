@@ -94,7 +94,7 @@ export default function SimpleMenuSection() {
       {days.map((day) => {
         const summary = plannedDaySummary(planned.filter((entry) => entry.planned_date === day.date))
         const isToday = day.date === today
-        return <section key={day.date} data-tour={day.date === exampleDay ? 'menu-dia' : undefined} className={`rounded-3xl border bg-white p-4 shadow-sm ${isToday ? 'border-neutral-900' : 'border-neutral-200'}`}>
+        return <section key={day.date} data-tour={day.date === exampleDay ? 'menu-dia' : undefined} className={`rounded-3xl border bg-white p-4 shadow-sm ${isToday ? 'border-marca' : 'border-neutral-200'}`}>
           <h2 className="flex items-baseline gap-2 text-sm font-semibold text-neutral-900">{day.label}<span className="text-xs font-normal text-neutral-400">{formatDay(day.date)}{isToday ? ' · Hoy' : ''}</span></h2>
           <div className="mt-2">
             <DayNoteEditor key={day.date} day={day.date} serverText={notes[day.date] ?? ''} label={`Menú del ${day.label.toLowerCase()} ${formatDay(day.date)}`} placeholder={day.date === exampleDay ? 'Comida: lentejas y fruta. Cena: tortilla.' : undefined} onSaved={(date, text) => setNotes((current) => ({ ...current, [date]: text }))} />

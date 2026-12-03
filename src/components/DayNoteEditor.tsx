@@ -73,7 +73,7 @@ export function DayNoteEditor({ day, serverText, label, placeholder, compact = f
       placeholder={placeholder}
       onChange={(event) => change(event.target.value)}
       onBlur={() => void save()}
-      className={`block w-full resize-none rounded-xl border border-neutral-200 bg-white text-neutral-800 outline-none transition placeholder:text-neutral-300 focus:border-neutral-900 ${compact ? 'px-2 py-1.5 text-xs' : 'px-3 py-2.5 text-sm'}`}
+      className={`block w-full resize-none rounded-xl border border-neutral-200 bg-white text-neutral-800 outline-none transition placeholder:text-neutral-300 focus:border-marca ${compact ? 'px-2 py-1.5 text-xs' : 'px-3 py-2.5 text-sm'}`}
     />
     {(statusText || error) && <p role={error ? 'alert' : 'status'} className={`mt-1 text-[11px] ${error ? 'text-red-600' : 'text-neutral-400'}`}>{error || statusText}</p>}
   </div>

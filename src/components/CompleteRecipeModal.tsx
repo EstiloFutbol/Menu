@@ -233,7 +233,7 @@ export default function CompleteRecipeModal({ plannedRecipeId, recipeId, recipeN
           <button disabled={saving} onClick={onClose} className="rounded-2xl border border-neutral-200 px-4 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
             Cancelar
           </button>
-          <button disabled={loading || saving} onClick={() => void confirm()} className="rounded-2xl bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50">
+          <button disabled={loading || saving} onClick={() => void confirm()} className="rounded-2xl bg-marca px-5 py-2.5 text-sm font-medium text-white hover:bg-marca-oscuro disabled:opacity-50">
             {saving ? 'Confirmando…' : 'Confirmar y descontar'}
           </button>
         </div>

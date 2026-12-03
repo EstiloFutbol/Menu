@@ -6,6 +6,12 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.11 — 2026-12-03
+
+- Nuevo logo: un cuenco con la lista del menú encima. Sale en la pantalla de entrar, en la barra lateral, en la pestaña del navegador y como icono al instalar la app en el móvil.
+- Nuevos colores: los botones, las pestañas elegidas y las casillas marcadas pasan de negro a verde albahaca.
+- Si ya tienes la app instalada en el móvil, puede que el icono nuevo no aparezca hasta que la quites y la vuelvas a instalar.
+
 ## 0.6.10 — 2026-12-02
 
 - Nuevo «Tu nombre» en Ajustes → Cuenta: es el nombre que ven los demás («Jose te invita a su hogar», «consumido por Jose»). Si no lo pones, se usa lo que va antes de la @ de tu correo.

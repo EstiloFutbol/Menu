@@ -36,7 +36,7 @@ const TABLE_LABELS: Record<string, string> = {
 }
 
 const card = 'rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm'
-const inputClass = 'w-full rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-neutral-900'
+const inputClass = 'w-full rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-marca'
 const buttonClass = 'rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50'
 
 function NoticeText({ notice }: { notice: Notice }) {
@@ -85,7 +85,7 @@ function NameCard() {
     <p className="mt-2 text-sm text-neutral-500">Así te verán las personas de tu hogar y quien reciba tus invitaciones («{name.trim() || 'Jose'} te invita a su hogar»).</p>
     <form onSubmit={save} className="mt-3 flex gap-2">
       <input aria-label="Tu nombre" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Por ejemplo, Jose" className={inputClass} />
-      <button type="submit" disabled={saving || name.trim() === saved} className="shrink-0 rounded-2xl bg-neutral-900 px-4 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar'}</button>
+      <button type="submit" disabled={saving || name.trim() === saved} className="shrink-0 rounded-2xl bg-marca px-4 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar'}</button>
     </form>
     <NoticeText notice={notice} />
   </section>
@@ -226,7 +226,7 @@ function AccountTab() {
           <label className="block text-sm text-neutral-600">Repite la contraseña
             <PasswordInput autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} className={`${inputClass} mt-1`} />
           </label>
-          <button type="submit" disabled={saving} className="rounded-2xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Cambiar contraseña'}</button>
+          <button type="submit" disabled={saving} className="rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Cambiar contraseña'}</button>
         </form>
         <NoticeText notice={passwordNotice} />
       </section>
@@ -298,7 +298,7 @@ function ModeCard() {
     <div role="radiogroup" aria-label="Modo de la app" className="mt-4 grid gap-2 sm:grid-cols-2">
       {MODES.map((mode) => {
         const active = settings.mode === mode.id
-        return <button key={mode.id} type="button" role="radio" aria-checked={active} disabled={!ready || saving !== null} onClick={() => void choose(mode.id)} className={`rounded-2xl border p-4 text-left transition disabled:opacity-60 ${active ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-200 hover:bg-neutral-50'}`}>
+        return <button key={mode.id} type="button" role="radio" aria-checked={active} disabled={!ready || saving !== null} onClick={() => void choose(mode.id)} className={`rounded-2xl border p-4 text-left transition disabled:opacity-60 ${active ? 'border-marca bg-neutral-50' : 'border-neutral-200 hover:bg-neutral-50'}`}>
           <span className="flex items-center justify-between text-sm font-semibold text-neutral-900">{mode.title}{active && <span className="text-xs font-medium text-emerald-700">En uso</span>}{saving === mode.id && <span className="text-xs font-normal text-neutral-500">Cambiando…</span>}</span>
           <span className="mt-1 block text-xs text-neutral-500">{mode.text}</span>
         </button>
@@ -396,7 +396,7 @@ function PreferencesTab() {
           </div>
           <p className="mt-1 text-xs text-neutral-400">Al menos una. Lo ya planificado en comidas ocultas no se borra.</p>
         </fieldset>
-        <button type="submit" disabled={saving} className="rounded-2xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar preferencias'}</button>
+        <button type="submit" disabled={saving} className="rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar preferencias'}</button>
       </form>
       <NoticeText notice={notice} />
     </section>
@@ -421,7 +421,7 @@ function SettingsSection() {
       <h1 className="text-2xl font-semibold tracking-tight">Ajustes</h1>
       <div data-tour="ajustes-pestanas" role="tablist" aria-label="Secciones de ajustes" className="mt-4 flex gap-1 rounded-2xl border border-neutral-200 bg-white p-1">
         {tabs.map(({ id, label }) => (
-          <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-xl px-3 py-2 text-sm font-medium transition ${tab === id ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-50'}`}>{label}</button>
+          <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-xl px-3 py-2 text-sm font-medium transition ${tab === id ? 'bg-marca text-white' : 'text-neutral-600 hover:bg-neutral-50'}`}>{label}</button>
         ))}
       </div>
       <div className="mt-4">

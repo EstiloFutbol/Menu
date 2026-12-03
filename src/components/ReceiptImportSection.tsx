@@ -423,7 +423,7 @@ export default function ReceiptImportSection({ onImported }: { onImported?: (not
           <h2 className="mt-4 text-xl font-semibold">Importar ticket</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-500">Puedes leer un ticket desde una foto, subir el PDF del ticket digital (como el que Mercadona envía por correo) o crear uno vacío y rellenarlo manualmente. En ambos casos revisarás todos los productos antes de guardar.</p>
           <div data-tour="ticket-subir" className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
-            <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-5 py-3 text-sm font-semibold text-white">
+            <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-marca px-5 py-3 text-sm font-semibold text-white">
               <Camera size={18} /> Hacer foto o elegir ticket
               <input type="file" accept="image/*" capture="environment" onChange={handleImage} className="hidden" />
             </label>
@@ -587,7 +587,7 @@ export default function ReceiptImportSection({ onImported }: { onImported?: (not
           ? <p className="mt-0.5 font-medium text-amber-700">{totalMismatch > 0 ? 'Faltan' : 'Sobran'} {money(Math.abs(totalMismatch))} para cuadrar<span className="hidden sm:inline"> con el total del ticket</span></p>
           : <p className="mt-0.5 truncate">{parsedTotal != null ? 'Cuadra con el total' : 'Indica el total del ticket'}{ticketDiscount > 0 ? ` (con ${money(ticketDiscount)} de descuento)` : ''}<span className="hidden sm:inline"> · {pantryCount} a despensa</span></p>}
       </div>
-      <button disabled={saving || !selectedLines.length} onClick={() => void importReceipt()} className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 lg:rounded-2xl lg:py-3">{saving ? <><LoaderCircle className="animate-spin" size={17} /> Guardando…</> : <><CheckCircle2 size={17} /> {pantryCount ? 'Añadir a despensa' : 'Guardar compra'}</>}</button>
+      <button disabled={saving || !selectedLines.length} onClick={() => void importReceipt()} className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 lg:rounded-2xl lg:py-3">{saving ? <><LoaderCircle className="animate-spin" size={17} /> Guardando…</> : <><CheckCircle2 size={17} /> {pantryCount ? 'Añadir a despensa' : 'Guardar compra'}</>}</button>
     </div>
   </div>
 }

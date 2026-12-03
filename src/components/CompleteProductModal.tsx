@@ -71,7 +71,7 @@ export default function CompleteProductModal({ entryId, productId, productName, 
         </div>
       </>}
       {error && <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      <div className="mt-6 flex justify-end gap-2"><button disabled={saving} onClick={onClose} className="rounded-2xl border border-neutral-200 px-4 py-2.5 text-sm font-medium text-neutral-700">Cancelar</button><button disabled={loading || saving} onClick={() => void confirm()} className="rounded-2xl bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Confirmando…' : 'Confirmar y descontar'}</button></div>
+      <div className="mt-6 flex justify-end gap-2"><button disabled={saving} onClick={onClose} className="rounded-2xl border border-neutral-200 px-4 py-2.5 text-sm font-medium text-neutral-700">Cancelar</button><button disabled={loading || saving} onClick={() => void confirm()} className="rounded-2xl bg-marca px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Confirmando…' : 'Confirmar y descontar'}</button></div>
     </div>
   </div>
 }
