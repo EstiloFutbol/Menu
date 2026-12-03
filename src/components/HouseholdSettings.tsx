@@ -11,7 +11,7 @@ import InvitesCard from './InvitesCard'
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
 const card = 'rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm'
-const inputClass = 'w-full rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-neutral-900'
+const inputClass = 'w-full rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-marca'
 const buttonClass = 'rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50'
 
 function NoticeText({ notice }: { notice: Notice }) {
@@ -46,7 +46,7 @@ function LeaveDialog({ household, onClose, onDone }: { household: Household; onC
       </label>
       {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
       <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
-        <button type="button" disabled={saving} onClick={() => void leave()} className="rounded-2xl bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Saliendo…' : 'Salir del hogar'}</button>
+        <button type="button" disabled={saving} onClick={() => void leave()} className="rounded-2xl bg-marca px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? 'Saliendo…' : 'Salir del hogar'}</button>
         <button type="button" disabled={saving} onClick={onClose} className="rounded-2xl px-4 py-2.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 disabled:opacity-50 sm:mr-auto">Cancelar</button>
       </div>
     </div>
@@ -93,7 +93,7 @@ function CurrentHouseholdCard({ household, onLeft }: { household: Household; onL
         <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Estás viendo</p>
         {editing ? <form onSubmit={rename} className="mt-1 flex gap-2">
           <input autoFocus aria-label="Nombre del hogar" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className={inputClass} />
-          <button type="submit" disabled={saving} className="rounded-2xl bg-neutral-900 px-4 text-sm font-medium text-white disabled:opacity-50">{saving ? '…' : 'Guardar'}</button>
+          <button type="submit" disabled={saving} className="rounded-2xl bg-marca px-4 text-sm font-medium text-white disabled:opacity-50">{saving ? '…' : 'Guardar'}</button>
           <button type="button" disabled={saving} onClick={() => { setEditing(false); setName(household.name) }} className="rounded-2xl px-3 text-sm text-neutral-500 hover:bg-neutral-100">Cancelar</button>
         </form> : <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
           <span className="truncate">{household.name}</span>
@@ -179,7 +179,7 @@ function JoinHouseholdCard({ onJoined }: { onJoined: (text: string) => void }) {
     <p className="mt-2 text-sm text-neutral-500">Escribe el código que te ha dado alguien de ese hogar. No pierdes nada: tus datos siguen en tu hogar personal.</p>
     <form onSubmit={join} className="mt-4 flex gap-2">
       <input aria-label="Código de invitación" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="K7MQ-2PXA" className={`${inputClass} font-mono tracking-wider`} />
-      <button type="submit" disabled={busy || !code.trim()} className="shrink-0 rounded-2xl bg-neutral-900 px-4 text-sm font-medium text-white disabled:opacity-50">{busy ? 'Uniendo…' : 'Unirme'}</button>
+      <button type="submit" disabled={busy || !code.trim()} className="shrink-0 rounded-2xl bg-marca px-4 text-sm font-medium text-white disabled:opacity-50">{busy ? 'Uniendo…' : 'Unirme'}</button>
     </form>
     <NoticeText notice={notice} />
   </section>

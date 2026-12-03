@@ -178,9 +178,9 @@ export default function TutorialOverlay() {
       <div className="mt-4 flex items-center gap-1.5">
         <button type="button" onClick={closeTutorial} className="mr-auto whitespace-nowrap rounded-xl px-1.5 py-2 text-sm font-medium text-neutral-500 hover:bg-neutral-100">Saltar tutorial</button>
         {(visibleIndex ?? index) > 0 && <button type="button" onClick={() => goToStep(index - 1)} className="whitespace-nowrap rounded-xl border border-neutral-200 px-2.5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50">Anterior</button>}
-        <button ref={nextButton} type="button" onClick={() => (last ? closeTutorial() : goToStep(index + 1))} className="whitespace-nowrap rounded-xl bg-neutral-900 px-3.5 py-2 text-sm font-medium text-white">{(visibleIndex ?? index) === steps.length - 1 ? 'Terminar' : 'Siguiente'}</button>
+        <button ref={nextButton} type="button" onClick={() => (last ? closeTutorial() : goToStep(index + 1))} className="whitespace-nowrap rounded-xl bg-marca px-3.5 py-2 text-sm font-medium text-white">{(visibleIndex ?? index) === steps.length - 1 ? 'Terminar' : 'Siguiente'}</button>
       </div>
-      <div className="mt-3 flex justify-center gap-1" aria-hidden>{steps.map((_, dot) => <span key={dot} className={`h-1.5 rounded-full ${dot === (visibleIndex ?? index) ? 'w-4 bg-neutral-900' : 'w-1.5 bg-neutral-300'}`} />)}</div>
+      <div className="mt-3 flex justify-center gap-1" aria-hidden>{steps.map((_, dot) => <span key={dot} className={`h-1.5 rounded-full ${dot === (visibleIndex ?? index) ? 'w-4 bg-marca' : 'w-1.5 bg-neutral-300'}`} />)}</div>
     </div>
     </div>
   </div>, document.body)

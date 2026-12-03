@@ -17,6 +17,7 @@ import { pendingInviteCode } from './lib/invites'
 import { useSettings } from './lib/settings'
 import SimpleMenuSection from './components/SimpleMenuSection'
 import SimpleShoppingSection from './components/SimpleShoppingSection'
+import { Logo } from './components/Logo'
 
 type Section = 'menu' | 'recetas' | 'compra' | 'despensa' | 'ajustes'
 
@@ -78,19 +79,19 @@ function App() {
       {pendingLeave && <UnsavedChangesDialog guard={pendingLeave.guard} onStay={() => setPendingLeave(null)} onLeave={() => { setLeaveGuard(null); const next = pendingLeave.section; setPendingLeave(null); goToSection(next) }} />}
       <nav data-tour="nav" className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 px-1 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
         <div className={`mx-auto grid max-w-md gap-0.5 ${simple ? 'grid-cols-3' : 'grid-cols-5'}`}>
-          {sections.map(({ id, label, icon: Icon }) => { const active = shown === id; return <button key={id} onClick={() => setSection(id)} aria-current={active ? 'page' : undefined} className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10.5px] font-medium tracking-tight ${active ? 'bg-neutral-900 text-white' : 'text-neutral-500'}`}><Icon size={18} strokeWidth={1.8} />{label}</button> })}
+          {sections.map(({ id, label, icon: Icon }) => { const active = shown === id; return <button key={id} onClick={() => setSection(id)} aria-current={active ? 'page' : undefined} className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10.5px] font-medium tracking-tight ${active ? 'bg-marca text-white' : 'text-neutral-500'}`}><Icon size={18} strokeWidth={1.8} />{label}</button> })}
         </div>
       </nav>
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r border-neutral-200 px-5 py-7 lg:block">
           <div className="px-2">
-            <p className="text-xl font-semibold tracking-tight">Menu</p>
+            <p className="flex items-center gap-2 text-xl font-semibold tracking-tight"><Logo size={28} />Menu</p>
             <p className="mt-1 truncate text-xs text-neutral-400" title={current?.name}>{current && (households.length > 1 || current.memberCount > 1) ? current.name : 'Planificación personal'}</p>
           </div>
           <nav data-tour="nav" className="mt-8 space-y-1">
             {sections.map(({ id, label, icon: Icon }) => {
               const active = shown === id
-              return <button key={id} onClick={() => setSection(id)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-white'}`}><Icon size={18} strokeWidth={1.8} />{label}</button>
+              return <button key={id} onClick={() => setSection(id)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-marca text-white' : 'text-neutral-600 hover:bg-white'}`}><Icon size={18} strokeWidth={1.8} />{label}</button>
             })}
           </nav>
         </aside>

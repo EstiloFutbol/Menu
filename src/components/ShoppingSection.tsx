@@ -441,7 +441,7 @@ function ShoppingSection() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button data-tour="compra-generar" onClick={() => void generateList()} disabled={generating} className="inline-flex items-center gap-2 rounded-2xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">
+        <button data-tour="compra-generar" onClick={() => void generateList()} disabled={generating} className="inline-flex items-center gap-2 rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">
           <RefreshCw size={16} className={generating ? 'animate-spin' : ''} />
           {generating ? 'Generando…' : items.length ? 'Regenerar desde menú' : 'Generar desde menú'}
         </button>
@@ -470,7 +470,7 @@ function ShoppingSection() {
             />
             <NumberInput kind="quantity" value={manualQuantity} onValueChange={(input) => setManualQuantity(input)} placeholder="Cantidad" className="rounded-xl border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-neutral-400" />
             <select value={manualUnit} onChange={(event) => setManualUnit(event.target.value as Unit)} className="rounded-xl border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-neutral-400">{units.map((unit) => <option key={unit}>{unit}</option>)}</select>
-            <button className="rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white">Añadir</button>
+            <button className="rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white">Añadir</button>
           </div>
           <p className="mt-2 text-xs text-neutral-400">Selecciona un producto existente o escribe uno nuevo. Si no existe, se creará automáticamente en el catálogo con la unidad elegida y categoría “Otros”.</p>
         </form>
@@ -495,7 +495,7 @@ function ShoppingSection() {
               <div className="divide-y divide-neutral-100">
                 {categoryItems.map((item) => (
                   <div key={item.id} className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${item.checked ? 'bg-neutral-50' : ''}`}>
-                    <button onClick={() => void toggleItem(item)} className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg border transition ${item.checked ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 bg-white'}`} aria-label={item.checked ? 'Marcar como pendiente' : 'Marcar como comprado'}>{item.checked && <Check size={15} />}</button>
+                    <button onClick={() => void toggleItem(item)} className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg border transition ${item.checked ? 'border-marca bg-marca text-white' : 'border-neutral-300 bg-white'}`} aria-label={item.checked ? 'Marcar como pendiente' : 'Marcar como comprado'}>{item.checked && <Check size={15} />}</button>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className={`text-sm font-medium ${item.checked ? 'text-neutral-400 line-through' : 'text-neutral-800'}`}>{item.ingredient?.name ?? item.manual_name}</p>

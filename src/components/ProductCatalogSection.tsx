@@ -266,7 +266,7 @@ export default function ProductCatalogSection() {
         {editing && <p className="mt-4 rounded-2xl bg-neutral-50 px-4 py-3 text-xs leading-5 text-neutral-500">Los cambios de nombre, categoría o unidad habitual se reflejarán en toda la app porque el producto conserva su identificador.</p>}
         {error && <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-        <button type="submit" disabled={saving} className="mt-5 rounded-2xl bg-neutral-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={saving} className="mt-5 rounded-2xl bg-marca px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
           {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear producto'}
         </button>
       </form>
@@ -284,7 +284,7 @@ export default function ProductCatalogSection() {
         <button data-tour="productos-basicos" onClick={() => void addBasicProducts()} disabled={addingBasics} title="Añade arroz, huevos, tomate, aceite… sin duplicar los que ya tienes" className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 disabled:opacity-50">
           <ListPlus size={17} /> {addingBasics ? 'Añadiendo…' : 'Añadir productos básicos'}
         </button>
-        <button data-tour="productos-nuevo" onClick={openCreate} className="flex items-center gap-2 rounded-2xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white">
+        <button data-tour="productos-nuevo" onClick={openCreate} className="flex items-center gap-2 rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white">
           <PackagePlus size={17} /> Nuevo producto
         </button>
       </div>
@@ -334,7 +334,7 @@ export default function ProductCatalogSection() {
         {mergeError && <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{mergeError}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" disabled={mergeSaving} onClick={() => setMerging(null)} className="rounded-2xl px-4 py-2.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100">Cancelar</button>
-          <button type="button" disabled={mergeSaving || !mergeTargetId} onClick={() => void mergeProducts()} className="rounded-2xl bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-40">
+          <button type="button" disabled={mergeSaving || !mergeTargetId} onClick={() => void mergeProducts()} className="rounded-2xl bg-marca px-5 py-2.5 text-sm font-medium text-white disabled:opacity-40">
             {mergeSaving ? 'Fusionando…' : `Fusionar con «${ingredients.find((item) => item.id === mergeTargetId)?.name ?? '…'}»`}
           </button>
         </div>
@@ -346,7 +346,7 @@ export default function ProductCatalogSection() {
           <PackagePlus className="mx-auto text-neutral-300" size={32} />
           <h3 className="mt-4 text-lg font-semibold">{ingredients.length ? 'No hay resultados' : 'Todavía no hay productos'}</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-neutral-500">Crea productos aquí y después podrás utilizarlos en despensa, recetas, menú y tickets.</p>
-          {!ingredients.length && <button onClick={openCreate} className="mt-5 rounded-2xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white">Crear producto</button>}
+          {!ingredients.length && <button onClick={openCreate} className="mt-5 rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white">Crear producto</button>}
         </div>
       : <div data-tour="productos-lista" className="grid items-start gap-4 xl:grid-cols-2">
           {grouped.map(([category, categoryItems]) => <section key={category} className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">

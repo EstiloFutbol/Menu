@@ -1,11 +1,12 @@
 import type { Session } from '@supabase/supabase-js'
-import { LockKeyhole, MailCheck } from 'lucide-react'
+import { MailCheck } from 'lucide-react'
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/errors'
 import { clearPendingInviteCode, formatInviteCode, inviteCodeFromUrl, inviteInfoFromRpc, inviteMessage, normalizeInviteCode, savePendingInviteCode, signupInviteData, type InviteInfo } from '../lib/invites'
 import { validateNewPassword } from '../lib/password'
 import { PasswordInput } from './PasswordInput'
+import { Logo } from './Logo'
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -138,9 +139,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#f7f7f5] px-4">
         <div className="w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-7 shadow-sm">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-900 text-white">
-            <LockKeyhole size={20} />
-          </div>
+          <Logo size={48} />
           <h1 className="mt-6 text-3xl font-semibold tracking-tight">Menu</h1>
           <p className="mt-2 text-sm leading-6 text-neutral-500">Tu planificación semanal, recetas, compra y despensa.</p>
 
@@ -184,7 +183,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
             {error && <p className="text-sm text-red-600">{error}</p>}
 
-            <button type="submit" disabled={submitting} className="w-full rounded-2xl bg-neutral-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:opacity-60">
+            <button type="submit" disabled={submitting} className="w-full rounded-2xl bg-marca px-4 py-3 text-sm font-medium text-white transition hover:bg-marca-oscuro disabled:opacity-60">
               {submitting ? 'Creando cuenta…' : 'Crear cuenta'}
             </button>
             <button type="button" onClick={() => switchMode('login')} className="w-full text-sm font-medium text-neutral-500 hover:text-neutral-800">Ya tengo cuenta: entrar</button>
@@ -218,7 +217,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-2xl bg-neutral-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:opacity-60"
+              className="w-full rounded-2xl bg-marca px-4 py-3 text-sm font-medium text-white transition hover:bg-marca-oscuro disabled:opacity-60"
             >
               {submitting ? 'Entrando…' : 'Entrar'}
             </button>
