@@ -516,7 +516,7 @@ export default function RecipesSection() {
               <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">{editingId ? 'Editar receta' : importNotice ? 'Receta importada' : 'Nueva receta'}</h1>
             </div>
           </div>
-          <button disabled={saving} className="rounded-2xl bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">
+          <button disabled={saving} className="rounded-2xl bg-marca px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">
             {saving ? 'Guardando…' : 'Guardar'}
           </button>
         </div>
@@ -644,7 +644,7 @@ export default function RecipesSection() {
           <button data-tour="recetas-importar" onClick={() => { setImportOpen(true); setImportError(null) }} className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 sm:flex-none">
             <FileUp size={17} /> Importar receta
           </button>
-          <button data-tour="recetas-nueva" onClick={startCreate} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 sm:flex-none">
+          <button data-tour="recetas-nueva" onClick={startCreate} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white hover:bg-marca-oscuro sm:flex-none">
             <Plus size={17} /> Nueva receta
           </button>
         </div>
@@ -660,7 +660,7 @@ export default function RecipesSection() {
               </div>
               <button type="button" disabled={importing} onClick={() => setImportOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-neutral-400 hover:bg-neutral-100" aria-label="Cerrar"><X size={19} /></button>
             </div>
-            <label className={`mt-5 flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-5 py-3 text-sm font-semibold text-white ${importing ? 'opacity-60' : ''}`}>
+            <label className={`mt-5 flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-marca px-5 py-3 text-sm font-semibold text-white ${importing ? 'opacity-60' : ''}`}>
               {importing ? <><LoaderCircle className="animate-spin" size={18} /> Leyendo…</> : <><FileUp size={18} /> Elegir documento</>}
               <input type="file" disabled={importing} accept=".docx,.pdf,.txt,.md,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => void importFile(event)} className="hidden" />
             </label>
@@ -669,7 +669,7 @@ export default function RecipesSection() {
             {importError && <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{importError}</div>}
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" disabled={importing} onClick={() => setImportOpen(false)} className="rounded-2xl px-4 py-2.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100">Cancelar</button>
-              <button type="button" disabled={importing || !importText.trim()} onClick={() => applyImport(importText, 'el texto pegado')} className="rounded-2xl bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-40">Leer receta</button>
+              <button type="button" disabled={importing || !importText.trim()} onClick={() => applyImport(importText, 'el texto pegado')} className="rounded-2xl bg-marca px-5 py-2.5 text-sm font-medium text-white disabled:opacity-40">Leer receta</button>
             </div>
           </div>
         </div>
@@ -689,7 +689,7 @@ export default function RecipesSection() {
           <ChefIcon />
           <h2 className="mt-4 text-lg font-semibold">{recipes.length ? 'No hay coincidencias' : 'Todavía no tienes recetas'}</h2>
           <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-neutral-500">{recipes.length ? 'Prueba con otro nombre.' : 'Crea tu primera receta para empezar a planificar el menú semanal.'}</p>
-          {!recipes.length && <button onClick={startCreate} className="mt-5 rounded-2xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white">Crear primera receta</button>}
+          {!recipes.length && <button onClick={startCreate} className="mt-5 rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white">Crear primera receta</button>}
         </div>
       ) : (
         <div data-tour="recetas-lista" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

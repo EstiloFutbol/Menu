@@ -82,7 +82,7 @@ function ReceiptAliasesCard() {
         {count === 0 ? <p className="text-sm text-neutral-500">Aún no hay traducciones. Cuando confirmes los productos de un ticket, la app recordará cada concepto para la próxima vez.</p> : <>
           <div className="relative">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input type="search" aria-label="Buscar traducciones" placeholder="Buscar por concepto o producto" value={query} onChange={(e) => { setQuery(e.target.value); setVisible(FIRST) }} className="w-full rounded-xl border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-neutral-900" />
+            <input type="search" aria-label="Buscar traducciones" placeholder="Buscar por concepto o producto" value={query} onChange={(e) => { setQuery(e.target.value); setVisible(FIRST) }} className="w-full rounded-xl border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-marca" />
           </div>
           {query.trim() && <p className="mt-2 text-xs text-neutral-400">{filtered.length} de {count}</p>}
           {filtered.length === 0 && <p className="mt-3 text-sm text-neutral-500">Sin resultados.</p>}
