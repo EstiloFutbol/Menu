@@ -15,6 +15,7 @@ import { HelpCircle } from 'lucide-react'
 import { requestTutorial, resetTutorials, useRequestedTab, useTutorial } from '../lib/tutorial'
 import { TUTORIALS, tutorialsForMode } from '../lib/tutorials'
 import { PasswordInput } from './PasswordInput'
+import { deleteMyAccount, deletePlan, deletePlanText, DELETE_CONFIRMATION, isDeleteConfirmed } from '../lib/account'
 
 const changelog = parseChangelog(changelogText)
 const buildDate = new Date(__APP_BUILD_DATE__)
@@ -263,8 +264,51 @@ function AccountTab() {
           </details>}
         </div>}
       </section>
+
+      <DeleteAccountCard />
     </div>
   )
+}
+
+// Borrar mi cuenta (RGPD y Google Play). Explica antes qué se borra y qué se queda.
+function DeleteAccountCard() {
+  const { households } = useHouseholds()
+  const [open, setOpen] = useState(false)
+  const [confirmation, setConfirmation] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [notice, setNotice] = useState<Notice>(null)
+  const plan = deletePlan(households)
+
+  async function remove(event: FormEvent) {
+    event.preventDefault()
+    if (!isDeleteConfirmed(confirmation)) return
+    setDeleting(true)
+    setNotice(null)
+    try {
+      await deleteMyAccount()
+    } catch (error) {
+      setDeleting(false)
+      setNotice({ kind: 'error', text: friendlyError(error, 'No se ha podido borrar la cuenta. No se ha borrado nada.') })
+    }
+  }
+
+  return <section className={card}>
+    <h2 className="text-base font-semibold">Borrar mi cuenta</h2>
+    <p className="mt-2 text-sm text-neutral-500">Si quieres guardar tus datos, descarga antes la copia de seguridad.</p>
+    {!open
+      ? <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-2xl border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-700 transition hover:bg-red-50">Borrar mi cuenta…</button>
+      : <form onSubmit={remove} className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-red-900">{deletePlanText(plan).map((line) => <li key={line}>{line}</li>)}</ul>
+        <label className="mt-4 block text-sm text-red-900">Para confirmar, escribe <strong>{DELETE_CONFIRMATION}</strong>
+          <input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" autoCapitalize="characters" className="mt-1 w-full rounded-2xl border border-red-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-red-500" />
+        </label>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="submit" disabled={deleting || !isDeleteConfirmed(confirmation)} className="rounded-2xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{deleting ? 'Borrando…' : 'Borrar mi cuenta para siempre'}</button>
+          <button type="button" disabled={deleting} onClick={() => { setOpen(false); setConfirmation(''); setNotice(null) }} className={buttonClass}>Cancelar</button>
+        </div>
+      </form>}
+    <NoticeText notice={notice} />
+  </section>
 }
 
 const MEAL_LABELS: Record<MealId, string> = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', comida: 'Comida', merienda: 'Merienda', cena: 'Cena' }
