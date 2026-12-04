@@ -34,7 +34,7 @@ export function deletePlanText(plan: DeletePlan): string[] {
   if (plan.kept.length) {
     lines.push(`En ${names(plan.kept)}, que compartes, lo que has añadido se queda para los demás, sin tu nombre.${plan.kept.some((household) => household.role === 'owner') ? ' Pasará a ser responsable quien lleve más tiempo.' : ''}`)
   }
-  lines.push('Tu correo, tu nombre y tus preferencias se borran. No se puede deshacer.')
+  lines.push('Tu correo, tu nombre, tus preferencias y los comentarios que hayas enviado se borran. No se puede deshacer.')
   return lines
 }
 
