@@ -15,6 +15,7 @@ import { HelpCircle } from 'lucide-react'
 import { requestTutorial, resetTutorials, useRequestedTab, useTutorial } from '../lib/tutorial'
 import { TUTORIALS, tutorialsForMode } from '../lib/tutorials'
 import { PasswordInput } from './PasswordInput'
+import { InstallCard } from './InstallApp'
 import { canSendFeedback, FEEDBACK_KINDS, FEEDBACK_MAX, sendFeedback, type FeedbackKind } from '../lib/feedback'
 import { deleteMyAccount, deletePlan, deletePlanText, DELETE_CONFIRMATION, isDeleteConfirmed } from '../lib/account'
 
@@ -210,6 +211,8 @@ function AccountTab() {
       <NameCard />
 
       <FeedbackCard />
+
+      <InstallCard />
 
       <section className={card}>
         <h2 className="text-base font-semibold">Sesión</h2>
