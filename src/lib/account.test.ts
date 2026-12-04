@@ -29,7 +29,7 @@ describe('borrar la cuenta', () => {
   it('explica qué se borra y qué se queda', () => {
     expect(deletePlanText(deletePlan([home('Mi casa', 1)]))).toEqual([
       'Se borrará tu hogar «Mi casa» con todo lo que tiene: recetas, menú, compras, despensa y tickets.',
-      'Tu correo, tu nombre y tus preferencias se borran. No se puede deshacer.',
+      'Tu correo, tu nombre, tus preferencias y los comentarios que hayas enviado se borran. No se puede deshacer.',
     ])
     const shared = deletePlanText(deletePlan([home('Casa', 2)]))
     expect(shared[0]).toBe('En «Casa», que compartes, lo que has añadido se queda para los demás, sin tu nombre. Pasará a ser responsable quien lleve más tiempo.')

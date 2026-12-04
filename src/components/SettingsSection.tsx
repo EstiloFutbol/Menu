@@ -15,6 +15,7 @@ import { HelpCircle } from 'lucide-react'
 import { requestTutorial, resetTutorials, useRequestedTab, useTutorial } from '../lib/tutorial'
 import { TUTORIALS, tutorialsForMode } from '../lib/tutorials'
 import { PasswordInput } from './PasswordInput'
+import { canSendFeedback, FEEDBACK_KINDS, FEEDBACK_MAX, sendFeedback, type FeedbackKind } from '../lib/feedback'
 import { deleteMyAccount, deletePlan, deletePlanText, DELETE_CONFIRMATION, isDeleteConfirmed } from '../lib/account'
 
 const changelog = parseChangelog(changelogText)
@@ -208,6 +209,8 @@ function AccountTab() {
     <div className="space-y-4">
       <NameCard />
 
+      <FeedbackCard />
+
       <section className={card}>
         <h2 className="text-base font-semibold">Sesión</h2>
         <p className="mt-2 text-sm text-neutral-500">Correo: <span className="font-medium text-neutral-900">{email ?? '—'}</span></p>
@@ -268,6 +271,49 @@ function AccountTab() {
       <DeleteAccountCard />
     </div>
   )
+}
+
+// Enviar comentarios: ideas, fallos u otra cosa. Llegan al parte diario del propietario.
+function FeedbackCard() {
+  const [kind, setKind] = useState<FeedbackKind>('idea')
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [notice, setNotice] = useState<Notice>(null)
+  const current = FEEDBACK_KINDS.find((option) => option.id === kind) ?? FEEDBACK_KINDS[0]
+
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (!canSendFeedback(text)) return
+    setSending(true)
+    setNotice(null)
+    try {
+      await sendFeedback(kind, text)
+      setText('')
+      setNotice({ kind: 'ok', text: 'Enviado. ¡Gracias! Lo leeremos pronto.' })
+    } catch (error) {
+      setNotice({ kind: 'error', text: friendlyError(error, 'No se ha podido enviar. Inténtalo de nuevo.') })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return <section className={card}>
+    <h2 className="text-base font-semibold">Enviar comentarios</h2>
+    <p className="mt-2 text-sm text-neutral-500">Cuéntanos qué mejorarías, qué echas en falta o qué no funciona. Lo leemos todo.</p>
+    <form onSubmit={send} className="mt-3">
+      <div role="radiogroup" aria-label="Tipo de comentario" className="flex flex-wrap gap-2">
+        {FEEDBACK_KINDS.map((option) => <button key={option.id} type="button" role="radio" aria-checked={kind === option.id} onClick={() => setKind(option.id)} className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${kind === option.id ? 'border-marca bg-marca text-white' : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'}`}>{option.label}</button>)}
+      </div>
+      <label className="mt-3 block text-sm text-neutral-600"><span className="sr-only">Tu comentario</span>
+        <textarea value={text} onChange={(event) => { setText(event.target.value); if (notice?.kind === 'ok') setNotice(null) }} rows={4} maxLength={FEEDBACK_MAX + 200} placeholder={current.placeholder} className={`${inputClass} resize-y`} />
+      </label>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <button type="submit" disabled={sending || !canSendFeedback(text)} className="rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{sending ? 'Enviando…' : 'Enviar'}</button>
+        {text.length > FEEDBACK_MAX - 200 && <span className={`text-xs ${text.length > FEEDBACK_MAX ? 'text-red-600' : 'text-neutral-400'}`}>{text.length}/{FEEDBACK_MAX}</span>}
+      </div>
+    </form>
+    <NoticeText notice={notice} />
+  </section>
 }
 
 // Borrar mi cuenta (RGPD y Google Play). Explica antes qué se borra y qué se queda.

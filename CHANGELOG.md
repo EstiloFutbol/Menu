@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.13 — 2026-12-04
+
+- Nuevo «Enviar comentarios» en Ajustes → Cuenta: cuéntanos una idea, algo que no funciona u otra cosa. Lo leemos todo.
+- Al borrar la cuenta también se borran los comentarios que hayas enviado.
+
 ## 0.6.12 — 2026-12-04
 
 - Nuevo «Borrar mi cuenta» en Ajustes → Cuenta. Antes de confirmar te explica qué se borra: los hogares en los que estás solo se borran con todo lo que tienen; en los que compartes, lo que has añadido se queda para los demás, sin tu nombre. Para confirmar hay que escribir BORRAR.

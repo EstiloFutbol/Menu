@@ -248,6 +248,12 @@ La migración `20261204000100_delete_account.sql` añade `delete_my_account()`, 
 - En los compartidos, los demás no pierden nada: lo que añadió se queda sin autor (`user_id` a null). Si era la responsable, pasa a serlo quien lleve más tiempo, y si era su hogar personal, se queda como un hogar normal.
 - Al final se borra la cuenta (`auth.users`), y con ella sus preferencias, invitaciones y su sitio en cada hogar.
 
+La migración `20261204000200_feedback.sql` añade la tabla `feedback` para **Ajustes → Cuenta → Enviar comentarios**:
+- Desde la app solo se puede **añadir** (con RLS, y cada uno en su nombre). Nadie puede leer los comentarios, ni los suyos.
+- Como mucho 10 al día por persona (trigger `feedback_rate_limit`). La fecha la pone la base de datos.
+- Si se borra la cuenta, se borran sus comentarios.
+- Los lee el parte diario del centro de mando, con la API de Supabase.
+
 ### Probar las migraciones
 
 `npm run test:db` levanta un PostgreSQL 16 temporal (necesita `initdb`, `pg_ctl` y `psql`; ruta configurable con `PG_BIN`) y hace lo siguiente:
@@ -256,7 +262,7 @@ La migración `20261204000100_delete_account.sql` añade `delete_my_account()`, 
 3. Aplica dos veces todas las migraciones posteriores (fase 2 del hogar, modo sencillo…) y ejecuta `supabase/tests/sharing-upgrade.sql`: las cuentas que ya existen conservan exactamente las mismas filas con el mismo contenido en todas las tablas, siguen en su hogar personal viendo sus datos y con sus preferencias, y sus invitaciones sin usar siguen valiendo.
 4. Aplica el resto y ejecuta `supabase/tests/households-after.sql`: no se pierde ninguna fila, cada hogar ve solo lo suyo, todas las funciones siguen funcionando, hogar compartido, cuentas nuevas y borrado de cuentas.
 5. En otra base de datos vacía aplica todas las migraciones y ejecuta `supabase/tests/household-sharing.sql`: invitar, unirse, cambiar de hogar, salir con y sin copia, quitar a alguien, cuentas nuevas con invitación, el modo sencillo (notas, lista, copiar semana y aislamiento entre hogares), que cambiar de modo varias veces no toca ningún otro dato, y que nada de eso baje el número de filas de ninguna tabla.
-6. En una tercera base de datos vacía ejecuta `supabase/tests/delete-account.sql`: borrar la cuenta de alguien que está sola deja su hogar sin ninguna fila, y la de alguien que comparte hogar no quita nada a los demás. Sin sesión, o sin haber entrado, no se puede.
+6. En una tercera base de datos vacía ejecuta `supabase/tests/feedback.sql` (los comentarios solo se pueden añadir, en nombre propio y con límite) y `supabase/tests/delete-account.sql`: borrar la cuenta de alguien que está sola deja su hogar sin ninguna fila, y la de alguien que comparte hogar no quita nada a los demás. Sin sesión, o sin haber entrado, no se puede.
 
 ### Preparación de las fotos de tickets
 
