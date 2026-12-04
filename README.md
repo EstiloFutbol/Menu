@@ -243,6 +243,32 @@ La migración `20261202000100_display_name.sql` añade el nombre visible de cada
 - Si está vacío, se usa lo que va antes de la @ del correo.
 - Lo usan las invitaciones (`invite_inviter_name`) y la nueva `household_people()`, que devuelve las personas del hogar con su nombre. `household_member_list` se deja tal cual.
 
+La migración `20261204000100_delete_account.sql` añade `delete_my_account()`, para **Ajustes → Cuenta → Borrar mi cuenta** (lo piden el RGPD y Google Play). Todo va en una transacción:
+- Los hogares en los que la persona está sola se borran con todos sus datos.
+- En los compartidos, los demás no pierden nada: lo que añadió se queda sin autor (`user_id` a null). Si era la responsable, pasa a serlo quien lleve más tiempo, y si era su hogar personal, se queda como un hogar normal.
+- Al final se borra la cuenta (`auth.users`), y con ella sus preferencias, invitaciones y su sitio en cada hogar.
+
+La migración `20261204000200_feedback.sql` añade la tabla `feedback` para **Ajustes → Cuenta → Enviar comentarios**:
+- Desde la app solo se puede **añadir** (con RLS, y cada uno en su nombre). Nadie puede leer los comentarios, ni los suyos.
+- Como mucho 10 al día por persona (trigger `feedback_rate_limit`). La fecha la pone la base de datos.
+- Si se borra la cuenta, se borran sus comentarios.
+- Los lee el parte diario del centro de mando, con la API de Supabase.
+
+La migración `20261204000300_app_errors.sql` añade el **registro de errores** propio, sin servicios externos:
+- `app_errors` guarda los fallos inesperados **agrupados**: el mismo mensaje en el mismo sitio y con la misma versión suma `count`.
+- **Sin datos personales**: no guarda quién ni desde dónde. `src/lib/error-log.ts` quita correos, tokens, ids, números largos y direcciones antes de enviar.
+- Solo se escribe con `log_app_error()`, también sin sesión (fallos en la pantalla de entrar). Nadie puede leer la tabla desde la app.
+- Topes para que nadie la llene: 100 fallos nuevos por hora y 1000 en total. Los que llevan 90 días sin repetirse se borran solos.
+- La app recoge los errores de JavaScript y las promesas rechazadas sin recoger (`installErrorLog`), y si una pantalla falla al dibujarse muestra «Algo ha fallado» con un botón de recargar (`ErrorBoundary`). Ignora el ruido: sin conexión, `ResizeObserver` y peticiones canceladas. Como mucho 10 avisos por página.
+- Los lee el parte diario del centro de mando.
+
+### Instalar la app
+
+La app es una PWA y se puede instalar en el móvil o el ordenador (`src/lib/install.ts` y `src/components/InstallApp.tsx`):
+- Donde el navegador lo permite (Chrome, Edge, Android), se guarda el aviso `beforeinstallprompt` y la app ofrece su propio botón **Instalar**.
+- En iPhone y iPad no hay botón posible: se explican los pasos (Compartir → Añadir a pantalla de inicio). En Android sin aviso, los pasos con el menú del navegador.
+- Sale en la pestaña **Ajustes → Instalar**. Si ya está instalada (se abre a pantalla completa) o en un ordenador sin opción de instalar, la pestaña no sale.
+
 ### Probar las migraciones
 
 `npm run test:db` levanta un PostgreSQL 16 temporal (necesita `initdb`, `pg_ctl` y `psql`; ruta configurable con `PG_BIN`) y hace lo siguiente:
@@ -251,6 +277,7 @@ La migración `20261202000100_display_name.sql` añade el nombre visible de cada
 3. Aplica dos veces todas las migraciones posteriores (fase 2 del hogar, modo sencillo…) y ejecuta `supabase/tests/sharing-upgrade.sql`: las cuentas que ya existen conservan exactamente las mismas filas con el mismo contenido en todas las tablas, siguen en su hogar personal viendo sus datos y con sus preferencias, y sus invitaciones sin usar siguen valiendo.
 4. Aplica el resto y ejecuta `supabase/tests/households-after.sql`: no se pierde ninguna fila, cada hogar ve solo lo suyo, todas las funciones siguen funcionando, hogar compartido, cuentas nuevas y borrado de cuentas.
 5. En otra base de datos vacía aplica todas las migraciones y ejecuta `supabase/tests/household-sharing.sql`: invitar, unirse, cambiar de hogar, salir con y sin copia, quitar a alguien, cuentas nuevas con invitación, el modo sencillo (notas, lista, copiar semana y aislamiento entre hogares), que cambiar de modo varias veces no toca ningún otro dato, y que nada de eso baje el número de filas de ninguna tabla.
+6. En una tercera base de datos vacía ejecuta `supabase/tests/app-errors.sql` (el registro de errores agrupa, recorta, limita y no se puede leer), `supabase/tests/feedback.sql` (los comentarios solo se pueden añadir, en nombre propio y con límite) y `supabase/tests/delete-account.sql`: borrar la cuenta de alguien que está sola deja su hogar sin ninguna fila, y la de alguien que comparte hogar no quita nada a los demás. Sin sesión, o sin haber entrado, no se puede.
 
 ### Preparación de las fotos de tickets
 

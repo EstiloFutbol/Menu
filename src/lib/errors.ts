@@ -56,6 +56,7 @@ const knownMessages: Record<string, string> = {
   'Invalid household name': 'El nombre del hogar debe tener entre 1 y 80 caracteres.',
   'Choose a different week': 'Elige una semana distinta.',
   'Slot has consumption': 'No puedes convertir en “Comida fuera” una comida que ya tiene algo consumido.',
+  'Too many feedback messages': 'Hoy ya has enviado muchos comentarios. Mañana podrás enviar más.',
 }
 
 function errorParts(cause: unknown): { message: string; code: string | null } {

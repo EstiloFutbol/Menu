@@ -6,6 +6,25 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.15 — 2026-12-04
+
+- Ahora puedes instalar la app en el móvil o el ordenador y abrirla desde la pantalla de inicio, como cualquier otra. Donde se puede, con un botón «Instalar»; en iPhone y iPad, con los pasos explicados.
+- Lo encontrarás en la nueva pestaña Ajustes → Instalar, que solo sale si tu navegador permite instalarla y aún no la tienes instalada.
+
+## 0.6.14 — 2026-12-04
+
+- Si algo falla en la app, se apunta automáticamente para poder arreglarlo, sin guardar quién eres ni tus datos.
+- Si una pantalla deja de funcionar, en vez de quedarse en blanco sale «Algo ha fallado» con un botón para recargar.
+
+## 0.6.13 — 2026-12-04
+
+- Nuevo «Enviar comentarios» en Ajustes → Cuenta: cuéntanos una idea, algo que no funciona u otra cosa. Lo leemos todo.
+- Al borrar la cuenta también se borran los comentarios que hayas enviado.
+
+## 0.6.12 — 2026-12-04
+
+- Nuevo «Borrar mi cuenta» en Ajustes → Cuenta. Antes de confirmar te explica qué se borra: los hogares en los que estás solo se borran con todo lo que tienen; en los que compartes, lo que has añadido se queda para los demás, sin tu nombre. Para confirmar hay que escribir BORRAR.
+
 ## 0.6.11 — 2026-12-03
 
 - Nuevo logo: un cuenco con la lista del menú encima. Sale en la pantalla de entrar, en la barra lateral, en la pestaña del navegador y como icono al instalar la app en el móvil.

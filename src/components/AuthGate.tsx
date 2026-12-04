@@ -7,6 +7,7 @@ import { clearPendingInviteCode, formatInviteCode, inviteCodeFromUrl, inviteInfo
 import { validateNewPassword } from '../lib/password'
 import { PasswordInput } from './PasswordInput'
 import { Logo } from './Logo'
+import { takeAccountDeletedNotice } from '../lib/account'
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -23,6 +24,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [signupEmail, setSignupEmail] = useState<string | null>(null)
   // Quién invita y a qué hogar, para decirlo en la pantalla y en el correo de confirmación.
   const [inviteInfo, setInviteInfo] = useState<InviteInfo | null>(null)
+  // Tras borrar la cuenta se vuelve aquí: se avisa una vez de que está hecho.
+  const [accountDeleted, setAccountDeleted] = useState(false)
 
   useEffect(() => {
     const code = normalizeInviteCode(inviteCode)
@@ -57,6 +60,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
+      if (!nextSession && takeAccountDeletedNotice()) setAccountDeleted(true)
       setLoading(false)
     })
 
@@ -142,6 +146,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           <Logo size={48} />
           <h1 className="mt-6 text-3xl font-semibold tracking-tight">Menu</h1>
           <p className="mt-2 text-sm leading-6 text-neutral-500">Tu planificación semanal, recetas, compra y despensa.</p>
+          {accountDeleted && <p role="status" className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">Tu cuenta se ha borrado. Gracias por haber usado Menu.</p>}
 
           {signupEmail ? (
             <div className="mt-7 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">

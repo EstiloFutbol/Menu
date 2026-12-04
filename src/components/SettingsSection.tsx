@@ -15,12 +15,16 @@ import { HelpCircle } from 'lucide-react'
 import { requestTutorial, resetTutorials, useRequestedTab, useTutorial } from '../lib/tutorial'
 import { TUTORIALS, tutorialsForMode } from '../lib/tutorials'
 import { PasswordInput } from './PasswordInput'
+import { InstallCard } from './InstallApp'
+import { useInstallPlatform } from '../lib/install'
+import { canSendFeedback, FEEDBACK_KINDS, FEEDBACK_MAX, sendFeedback, type FeedbackKind } from '../lib/feedback'
+import { deleteMyAccount, deletePlan, deletePlanText, DELETE_CONFIRMATION, isDeleteConfirmed } from '../lib/account'
 
 const changelog = parseChangelog(changelogText)
 const buildDate = new Date(__APP_BUILD_DATE__)
 const builtAt = Number.isNaN(buildDate.getTime()) ? '' : buildDate.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-type Tab = 'cuenta' | 'hogar' | 'preferencias'
+type Tab = 'cuenta' | 'hogar' | 'preferencias' | 'instalar'
 
 // Pestaña abierta, para no perderla si la sección se vuelve a montar (por ejemplo al cambiar de hogar).
 let lastTab: Tab = 'cuenta'
@@ -207,6 +211,8 @@ function AccountTab() {
     <div className="space-y-4">
       <NameCard />
 
+      <FeedbackCard />
+
       <section className={card}>
         <h2 className="text-base font-semibold">Sesión</h2>
         <p className="mt-2 text-sm text-neutral-500">Correo: <span className="font-medium text-neutral-900">{email ?? '—'}</span></p>
@@ -263,8 +269,94 @@ function AccountTab() {
           </details>}
         </div>}
       </section>
+
+      <DeleteAccountCard />
     </div>
   )
+}
+
+// Enviar comentarios: ideas, fallos u otra cosa. Llegan al parte diario del propietario.
+function FeedbackCard() {
+  const [kind, setKind] = useState<FeedbackKind>('idea')
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [notice, setNotice] = useState<Notice>(null)
+  const current = FEEDBACK_KINDS.find((option) => option.id === kind) ?? FEEDBACK_KINDS[0]
+
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (!canSendFeedback(text)) return
+    setSending(true)
+    setNotice(null)
+    try {
+      await sendFeedback(kind, text)
+      setText('')
+      setNotice({ kind: 'ok', text: 'Enviado. ¡Gracias! Lo leeremos pronto.' })
+    } catch (error) {
+      setNotice({ kind: 'error', text: friendlyError(error, 'No se ha podido enviar. Inténtalo de nuevo.') })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return <section className={card}>
+    <h2 className="text-base font-semibold">Enviar comentarios</h2>
+    <p className="mt-2 text-sm text-neutral-500">Cuéntanos qué mejorarías, qué echas en falta o qué no funciona. Lo leemos todo.</p>
+    <form onSubmit={send} className="mt-3">
+      <div role="radiogroup" aria-label="Tipo de comentario" className="flex flex-wrap gap-2">
+        {FEEDBACK_KINDS.map((option) => <button key={option.id} type="button" role="radio" aria-checked={kind === option.id} onClick={() => setKind(option.id)} className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${kind === option.id ? 'border-marca bg-marca text-white' : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'}`}>{option.label}</button>)}
+      </div>
+      <label className="mt-3 block text-sm text-neutral-600"><span className="sr-only">Tu comentario</span>
+        <textarea value={text} onChange={(event) => { setText(event.target.value); if (notice?.kind === 'ok') setNotice(null) }} rows={4} maxLength={FEEDBACK_MAX + 200} placeholder={current.placeholder} className={`${inputClass} resize-y`} />
+      </label>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <button type="submit" disabled={sending || !canSendFeedback(text)} className="rounded-2xl bg-marca px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{sending ? 'Enviando…' : 'Enviar'}</button>
+        {text.length > FEEDBACK_MAX - 200 && <span className={`text-xs ${text.length > FEEDBACK_MAX ? 'text-red-600' : 'text-neutral-400'}`}>{text.length}/{FEEDBACK_MAX}</span>}
+      </div>
+    </form>
+    <NoticeText notice={notice} />
+  </section>
+}
+
+// Borrar mi cuenta (RGPD y Google Play). Explica antes qué se borra y qué se queda.
+function DeleteAccountCard() {
+  const { households } = useHouseholds()
+  const [open, setOpen] = useState(false)
+  const [confirmation, setConfirmation] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [notice, setNotice] = useState<Notice>(null)
+  const plan = deletePlan(households)
+
+  async function remove(event: FormEvent) {
+    event.preventDefault()
+    if (!isDeleteConfirmed(confirmation)) return
+    setDeleting(true)
+    setNotice(null)
+    try {
+      await deleteMyAccount()
+    } catch (error) {
+      setDeleting(false)
+      setNotice({ kind: 'error', text: friendlyError(error, 'No se ha podido borrar la cuenta. No se ha borrado nada.') })
+    }
+  }
+
+  return <section className={card}>
+    <h2 className="text-base font-semibold">Borrar mi cuenta</h2>
+    <p className="mt-2 text-sm text-neutral-500">Si quieres guardar tus datos, descarga antes la copia de seguridad.</p>
+    {!open
+      ? <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-2xl border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-700 transition hover:bg-red-50">Borrar mi cuenta…</button>
+      : <form onSubmit={remove} className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-red-900">{deletePlanText(plan).map((line) => <li key={line}>{line}</li>)}</ul>
+        <label className="mt-4 block text-sm text-red-900">Para confirmar, escribe <strong>{DELETE_CONFIRMATION}</strong>
+          <input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" autoCapitalize="characters" className="mt-1 w-full rounded-2xl border border-red-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-red-500" />
+        </label>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="submit" disabled={deleting || !isDeleteConfirmed(confirmation)} className="rounded-2xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{deleting ? 'Borrando…' : 'Borrar mi cuenta para siempre'}</button>
+          <button type="button" disabled={deleting} onClick={() => { setOpen(false); setConfirmation(''); setNotice(null) }} className={buttonClass}>Cancelar</button>
+        </div>
+      </form>}
+    <NoticeText notice={notice} />
+  </section>
 }
 
 const MEAL_LABELS: Record<MealId, string> = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', comida: 'Comida', merienda: 'Merienda', cena: 'Cena' }
@@ -407,9 +499,13 @@ function PreferencesTab() {
 
 function SettingsSection() {
   // Con un enlace de invitación pendiente se abre directamente «Hogar» para unirse.
-  const [tab, setTabState] = useState<Tab>(() => (pendingInviteCode() ? 'hogar' : lastTab))
+  const [chosen, setTabState] = useState<Tab>(() => (pendingInviteCode() ? 'hogar' : lastTab))
   const setTab = (next: Tab) => { lastTab = next; setTabState(next) }
-  const tabs: Array<{ id: Tab; label: string }> = [{ id: 'cuenta', label: 'Cuenta' }, { id: 'hogar', label: 'Hogar' }, { id: 'preferencias', label: 'Preferencias' }]
+  // «Instalar» solo sale si se puede instalar y aún no está instalada.
+  const platform = useInstallPlatform()
+  const canInstall = platform !== 'installed' && platform !== 'none'
+  const tab: Tab = chosen === 'instalar' && !canInstall ? 'cuenta' : chosen
+  const tabs: Array<{ id: Tab; label: string }> = [{ id: 'cuenta', label: 'Cuenta' }, { id: 'hogar', label: 'Hogar' }, { id: 'preferencias', label: 'Preferencias' }, ...(canInstall ? [{ id: 'instalar' as const, label: 'Instalar' }] : [])]
   // Tutorial de cada pestaña la primera vez (o el pedido desde Ayuda, en su pestaña).
   useRequestedTab('ajustes', (next) => setTab(next as Tab))
   useTutorial('ajustes-cuenta', tab === 'cuenta')
@@ -421,11 +517,11 @@ function SettingsSection() {
       <h1 className="text-2xl font-semibold tracking-tight">Ajustes</h1>
       <div data-tour="ajustes-pestanas" role="tablist" aria-label="Secciones de ajustes" className="mt-4 flex gap-1 rounded-2xl border border-neutral-200 bg-white p-1">
         {tabs.map(({ id, label }) => (
-          <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-xl px-3 py-2 text-sm font-medium transition ${tab === id ? 'bg-marca text-white' : 'text-neutral-600 hover:bg-neutral-50'}`}>{label}</button>
+          <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-auto whitespace-nowrap rounded-xl px-1 py-2 text-sm font-medium transition sm:flex-1 sm:px-3 ${tab === id ? 'bg-marca text-white' : 'text-neutral-600 hover:bg-neutral-50'}`}><span className="max-[359px]:text-[13px]">{label}</span></button>
         ))}
       </div>
       <div className="mt-4">
-        {tab === 'cuenta' ? <AccountTab /> : tab === 'hogar' ? <HouseholdSettings /> : <PreferencesTab />}
+        {tab === 'cuenta' ? <AccountTab /> : tab === 'hogar' ? <HouseholdSettings /> : tab === 'instalar' ? <InstallCard /> : <PreferencesTab />}
       </div>
     </div>
   )
