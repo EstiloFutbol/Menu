@@ -254,6 +254,14 @@ La migración `20261204000200_feedback.sql` añade la tabla `feedback` para **Aj
 - Si se borra la cuenta, se borran sus comentarios.
 - Los lee el parte diario del centro de mando, con la API de Supabase.
 
+La migración `20261204000300_app_errors.sql` añade el **registro de errores** propio, sin servicios externos:
+- `app_errors` guarda los fallos inesperados **agrupados**: el mismo mensaje en el mismo sitio y con la misma versión suma `count`.
+- **Sin datos personales**: no guarda quién ni desde dónde. `src/lib/error-log.ts` quita correos, tokens, ids, números largos y direcciones antes de enviar.
+- Solo se escribe con `log_app_error()`, también sin sesión (fallos en la pantalla de entrar). Nadie puede leer la tabla desde la app.
+- Topes para que nadie la llene: 100 fallos nuevos por hora y 1000 en total. Los que llevan 90 días sin repetirse se borran solos.
+- La app recoge los errores de JavaScript y las promesas rechazadas sin recoger (`installErrorLog`), y si una pantalla falla al dibujarse muestra «Algo ha fallado» con un botón de recargar (`ErrorBoundary`). Ignora el ruido: sin conexión, `ResizeObserver` y peticiones canceladas. Como mucho 10 avisos por página.
+- Los lee el parte diario del centro de mando.
+
 ### Probar las migraciones
 
 `npm run test:db` levanta un PostgreSQL 16 temporal (necesita `initdb`, `pg_ctl` y `psql`; ruta configurable con `PG_BIN`) y hace lo siguiente:
@@ -262,7 +270,7 @@ La migración `20261204000200_feedback.sql` añade la tabla `feedback` para **Aj
 3. Aplica dos veces todas las migraciones posteriores (fase 2 del hogar, modo sencillo…) y ejecuta `supabase/tests/sharing-upgrade.sql`: las cuentas que ya existen conservan exactamente las mismas filas con el mismo contenido en todas las tablas, siguen en su hogar personal viendo sus datos y con sus preferencias, y sus invitaciones sin usar siguen valiendo.
 4. Aplica el resto y ejecuta `supabase/tests/households-after.sql`: no se pierde ninguna fila, cada hogar ve solo lo suyo, todas las funciones siguen funcionando, hogar compartido, cuentas nuevas y borrado de cuentas.
 5. En otra base de datos vacía aplica todas las migraciones y ejecuta `supabase/tests/household-sharing.sql`: invitar, unirse, cambiar de hogar, salir con y sin copia, quitar a alguien, cuentas nuevas con invitación, el modo sencillo (notas, lista, copiar semana y aislamiento entre hogares), que cambiar de modo varias veces no toca ningún otro dato, y que nada de eso baje el número de filas de ninguna tabla.
-6. En una tercera base de datos vacía ejecuta `supabase/tests/feedback.sql` (los comentarios solo se pueden añadir, en nombre propio y con límite) y `supabase/tests/delete-account.sql`: borrar la cuenta de alguien que está sola deja su hogar sin ninguna fila, y la de alguien que comparte hogar no quita nada a los demás. Sin sesión, o sin haber entrado, no se puede.
+6. En una tercera base de datos vacía ejecuta `supabase/tests/app-errors.sql` (el registro de errores agrupa, recorta, limita y no se puede leer), `supabase/tests/feedback.sql` (los comentarios solo se pueden añadir, en nombre propio y con límite) y `supabase/tests/delete-account.sql`: borrar la cuenta de alguien que está sola deja su hogar sin ninguna fila, y la de alguien que comparte hogar no quita nada a los demás. Sin sesión, o sin haber entrado, no se puede.
 
 ### Preparación de las fotos de tickets
 

@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.14 — 2026-12-04
+
+- Si algo falla en la app, se apunta automáticamente para poder arreglarlo, sin guardar quién eres ni tus datos.
+- Si una pantalla deja de funcionar, en vez de quedarse en blanco sale «Algo ha fallado» con un botón para recargar.
+
 ## 0.6.13 — 2026-12-04
 
 - Nuevo «Enviar comentarios» en Ajustes → Cuenta: cuéntanos una idea, algo que no funciona u otra cosa. Lo leemos todo.
