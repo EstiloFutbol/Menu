@@ -18,7 +18,6 @@ import { useSettings } from './lib/settings'
 import SimpleMenuSection from './components/SimpleMenuSection'
 import SimpleShoppingSection from './components/SimpleShoppingSection'
 import { Logo } from './components/Logo'
-import { InstallBanner } from './components/InstallApp'
 
 type Section = 'menu' | 'recetas' | 'compra' | 'despensa' | 'ajustes'
 
@@ -101,7 +100,6 @@ function App() {
           <div className="mx-auto w-full max-w-[1800px]">
             {/* En el móvil no hay barra lateral: si tiene varios hogares, se indica cuál está viendo. */}
             {current && households.length > 1 && shown !== 'ajustes' && <button type="button" onClick={() => setSection('ajustes')} className="mb-3 flex max-w-full items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-600 lg:hidden"><Home size={13} /><span className="truncate">{current.name}</span></button>}
-            {shown !== 'ajustes' && <InstallBanner />}
             {/* Hasta saber el modo del hogar no se enseña nada, para no mostrar un modo y cambiar al otro. */}
             {!ready && shown !== 'ajustes' ? <div className="rounded-3xl border border-neutral-200 bg-white p-8 text-sm text-neutral-500 shadow-sm">Cargando…</div> : <>
               {shown === 'menu' && (simple ? <SimpleMenuSection key={version} /> : <MenuSection key={version} />)}

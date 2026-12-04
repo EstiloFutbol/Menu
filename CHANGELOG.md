@@ -9,7 +9,7 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 ## 0.6.15 — 2026-12-04
 
 - Ahora puedes instalar la app en el móvil o el ordenador y abrirla desde la pantalla de inicio, como cualquier otra. Donde se puede, con un botón «Instalar»; en iPhone y iPad, con los pasos explicados.
-- Lo encontrarás en Ajustes → Cuenta y, en el móvil, en un aviso que puedes cerrar para que no vuelva a salir.
+- Lo encontrarás en la nueva pestaña Ajustes → Instalar, que solo sale si tu navegador permite instalarla y aún no la tienes instalada.
 
 ## 0.6.14 — 2026-12-04
 

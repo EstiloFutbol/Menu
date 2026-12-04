@@ -68,14 +68,3 @@ export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unava
 export function useInstallPlatform(): InstallPlatform {
   return useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener) }, () => state, () => state)
 }
-
-// El aviso del móvil se puede cerrar y no vuelve a salir (en este navegador).
-const HIDDEN_KEY = 'menu-instalar-oculto'
-
-export function installBannerHidden(): boolean {
-  try { return localStorage.getItem(HIDDEN_KEY) === '1' } catch { return false }
-}
-
-export function hideInstallBanner(): void {
-  try { localStorage.setItem(HIDDEN_KEY, '1') } catch { /* sin almacenamiento: volverá a salir */ }
-}
