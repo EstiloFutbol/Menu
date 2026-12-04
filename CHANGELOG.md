@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.16 — 2026-12-04
+
+- Al añadir un producto a una comida del menú, ves cuánto tienes en la despensa: en la lista para elegir («tienes 750 g», «queda poco») y debajo del producto elegido.
+- Si no lo tienes, te avisa de que irá a la lista de la compra; si no llega, de cuánto falta.
+
 ## 0.6.15 — 2026-12-04
 
 - Ahora puedes instalar la app en el móvil o el ordenador y abrirla desde la pantalla de inicio, como cualquier otra. Donde se puede, con un botón «Instalar»; en iPhone y iPad, con los pasos explicados.

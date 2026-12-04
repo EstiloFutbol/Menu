@@ -19,6 +19,24 @@ export function shouldShowPantryItem(item: PantryVisibilityItem) {
   return item.status !== 'no_tengo'
 }
 
+// Cuánto hay de un producto en la despensa, para verlo al planificar el menú.
+// 'hint' es para la lista de productos («tienes 500 g») y 'line' para debajo del producto elegido.
+export type PantryStockRow = PantryVisibilityItem & { unit: MeasurementUnit | null }
+const countUnits: MeasurementUnit[] = ['unidad', 'cucharada', 'cucharadita', 'taza', 'lata', 'paquete']
+
+export function formatPantryAmount(quantity: number, unit: MeasurementUnit | null) {
+  if (!unit) return formatQuantity(quantity)
+  const word = quantity !== 1 && countUnits.includes(unit) ? (unit === 'unidad' ? 'unidades' : `${unit}s`) : unit
+  return `${formatQuantity(quantity)} ${word}`
+}
+
+export function pantryStockText(row: PantryStockRow | undefined, kind: 'hint' | 'line'): string {
+  if (!row || !shouldShowPantryItem(row)) return kind === 'hint' ? '' : 'No está en tu despensa: irá a la lista de la compra.'
+  if (row.quantity !== null) return kind === 'hint' ? `tienes ${formatPantryAmount(row.quantity, row.unit)}` : `En tu despensa: ${formatPantryAmount(row.quantity, row.unit)}.`
+  if (row.status === 'queda_poco') return kind === 'hint' ? 'queda poco' : 'En tu despensa: queda poco.'
+  return kind === 'hint' ? 'tienes' : 'En tu despensa: sí, sin cantidad apuntada.'
+}
+
 export type WeekStart = 0 | 1
 
 // weekStartsOn: 1 = lunes (por defecto), 0 = domingo.
