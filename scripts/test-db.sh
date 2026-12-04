@@ -8,7 +8,7 @@
 #     comprueba que las cuentas que ya existen no pierden ni cambian nada.
 #  4. En una base de datos vacía con todas las migraciones, prueba a compartir el
 #     hogar: invitar, unirse, cambiar, salir (con y sin copia) y quitar a alguien.
-#  5. En otra base de datos vacía, prueba enviar comentarios y borrar la cuenta (sola y con hogar compartido).
+#  5. En otra base de datos vacía, prueba el registro de errores, enviar comentarios y borrar la cuenta (sola y con hogar compartido).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PG_BIN="${PG_BIN:-/usr/lib/postgresql/16/bin}"
@@ -53,5 +53,6 @@ done
 for migration in supabase/migrations/*.sql; do
   "${DELETE[@]}" -f "$migration" >/dev/null
 done
+"${DELETE[@]}" -At -f supabase/tests/app-errors.sql 2>&1 | grep -v '^SET$\|^RESET$\|^DO$\|^GRANT$\|^CREATE\|^ALTER\|^INSERT\|^UPDATE\|^DELETE\|^$\|^log_app_error$\|^-*$\|^ *$\|^([0-9]* rows\?)$'
 "${DELETE[@]}" -At -f supabase/tests/feedback.sql 2>&1 | grep -v '^SET$\|^RESET$\|^DO$\|^GRANT$\|^CREATE\|^ALTER\|^INSERT\|^UPDATE\|^DELETE\|^$'
 "${DELETE[@]}" -At -f supabase/tests/delete-account.sql 2>&1 | grep -v '^SET$\|^RESET$\|^DO$\|^GRANT$\|^CREATE\|^ALTER\|^INSERT\|^UPDATE\|^$'
