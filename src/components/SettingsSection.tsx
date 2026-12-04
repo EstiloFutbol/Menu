@@ -15,6 +15,8 @@ import { HelpCircle } from 'lucide-react'
 import { requestTutorial, resetTutorials, useRequestedTab, useTutorial } from '../lib/tutorial'
 import { TUTORIALS, tutorialsForMode } from '../lib/tutorials'
 import { PasswordInput } from './PasswordInput'
+import { InstallCard } from './InstallApp'
+import { useInstallPlatform } from '../lib/install'
 import { canSendFeedback, FEEDBACK_KINDS, FEEDBACK_MAX, sendFeedback, type FeedbackKind } from '../lib/feedback'
 import { deleteMyAccount, deletePlan, deletePlanText, DELETE_CONFIRMATION, isDeleteConfirmed } from '../lib/account'
 
@@ -22,7 +24,7 @@ const changelog = parseChangelog(changelogText)
 const buildDate = new Date(__APP_BUILD_DATE__)
 const builtAt = Number.isNaN(buildDate.getTime()) ? '' : buildDate.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-type Tab = 'cuenta' | 'hogar' | 'preferencias'
+type Tab = 'cuenta' | 'hogar' | 'preferencias' | 'instalar'
 
 // Pestaña abierta, para no perderla si la sección se vuelve a montar (por ejemplo al cambiar de hogar).
 let lastTab: Tab = 'cuenta'
@@ -497,9 +499,13 @@ function PreferencesTab() {
 
 function SettingsSection() {
   // Con un enlace de invitación pendiente se abre directamente «Hogar» para unirse.
-  const [tab, setTabState] = useState<Tab>(() => (pendingInviteCode() ? 'hogar' : lastTab))
+  const [chosen, setTabState] = useState<Tab>(() => (pendingInviteCode() ? 'hogar' : lastTab))
   const setTab = (next: Tab) => { lastTab = next; setTabState(next) }
-  const tabs: Array<{ id: Tab; label: string }> = [{ id: 'cuenta', label: 'Cuenta' }, { id: 'hogar', label: 'Hogar' }, { id: 'preferencias', label: 'Preferencias' }]
+  // «Instalar» solo sale si se puede instalar y aún no está instalada.
+  const platform = useInstallPlatform()
+  const canInstall = platform !== 'installed' && platform !== 'none'
+  const tab: Tab = chosen === 'instalar' && !canInstall ? 'cuenta' : chosen
+  const tabs: Array<{ id: Tab; label: string }> = [{ id: 'cuenta', label: 'Cuenta' }, { id: 'hogar', label: 'Hogar' }, { id: 'preferencias', label: 'Preferencias' }, ...(canInstall ? [{ id: 'instalar' as const, label: 'Instalar' }] : [])]
   // Tutorial de cada pestaña la primera vez (o el pedido desde Ayuda, en su pestaña).
   useRequestedTab('ajustes', (next) => setTab(next as Tab))
   useTutorial('ajustes-cuenta', tab === 'cuenta')
@@ -511,11 +517,11 @@ function SettingsSection() {
       <h1 className="text-2xl font-semibold tracking-tight">Ajustes</h1>
       <div data-tour="ajustes-pestanas" role="tablist" aria-label="Secciones de ajustes" className="mt-4 flex gap-1 rounded-2xl border border-neutral-200 bg-white p-1">
         {tabs.map(({ id, label }) => (
-          <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-xl px-3 py-2 text-sm font-medium transition ${tab === id ? 'bg-marca text-white' : 'text-neutral-600 hover:bg-neutral-50'}`}>{label}</button>
+          <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-auto whitespace-nowrap rounded-xl px-1 py-2 text-sm font-medium transition sm:flex-1 sm:px-3 ${tab === id ? 'bg-marca text-white' : 'text-neutral-600 hover:bg-neutral-50'}`}><span className="max-[359px]:text-[13px]">{label}</span></button>
         ))}
       </div>
       <div className="mt-4">
-        {tab === 'cuenta' ? <AccountTab /> : tab === 'hogar' ? <HouseholdSettings /> : <PreferencesTab />}
+        {tab === 'cuenta' ? <AccountTab /> : tab === 'hogar' ? <HouseholdSettings /> : tab === 'instalar' ? <InstallCard /> : <PreferencesTab />}
       </div>
     </div>
   )

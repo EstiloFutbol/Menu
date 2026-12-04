@@ -262,6 +262,13 @@ La migración `20261204000300_app_errors.sql` añade el **registro de errores** 
 - La app recoge los errores de JavaScript y las promesas rechazadas sin recoger (`installErrorLog`), y si una pantalla falla al dibujarse muestra «Algo ha fallado» con un botón de recargar (`ErrorBoundary`). Ignora el ruido: sin conexión, `ResizeObserver` y peticiones canceladas. Como mucho 10 avisos por página.
 - Los lee el parte diario del centro de mando.
 
+### Instalar la app
+
+La app es una PWA y se puede instalar en el móvil o el ordenador (`src/lib/install.ts` y `src/components/InstallApp.tsx`):
+- Donde el navegador lo permite (Chrome, Edge, Android), se guarda el aviso `beforeinstallprompt` y la app ofrece su propio botón **Instalar**.
+- En iPhone y iPad no hay botón posible: se explican los pasos (Compartir → Añadir a pantalla de inicio). En Android sin aviso, los pasos con el menú del navegador.
+- Sale en la pestaña **Ajustes → Instalar**. Si ya está instalada (se abre a pantalla completa) o en un ordenador sin opción de instalar, la pestaña no sale.
+
 ### Probar las migraciones
 
 `npm run test:db` levanta un PostgreSQL 16 temporal (necesita `initdb`, `pg_ctl` y `psql`; ruta configurable con `PG_BIN`) y hace lo siguiente:

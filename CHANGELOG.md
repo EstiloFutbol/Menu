@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.15 — 2026-12-04
+
+- Ahora puedes instalar la app en el móvil o el ordenador y abrirla desde la pantalla de inicio, como cualquier otra. Donde se puede, con un botón «Instalar»; en iPhone y iPad, con los pasos explicados.
+- Lo encontrarás en la nueva pestaña Ajustes → Instalar, que solo sale si tu navegador permite instalarla y aún no la tienes instalada.
+
 ## 0.6.14 — 2026-12-04
 
 - Si algo falla en la app, se apunta automáticamente para poder arreglarlo, sin guardar quién eres ni tus datos.
