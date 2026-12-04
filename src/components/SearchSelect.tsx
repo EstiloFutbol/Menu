@@ -2,8 +2,9 @@ import { Check, ChevronDown, Plus, Search } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { rankBySearch } from '../lib/search'
 
-// hint: aclaración a la derecha. Si la opción tiene grupo, solo se ve al buscar (sin buscar ya lo dice el grupo).
-export type SearchOption = { value: string; label: string; hint?: string; group?: string }
+// hint: aclaración a la derecha. Si la opción tiene grupo, solo se ve al buscar (sin buscar ya lo dice el grupo),
+// salvo que lleve pinHint (por ejemplo, cuánto hay en la despensa).
+export type SearchOption = { value: string; label: string; hint?: string; pinHint?: boolean; group?: string }
 
 // Desplegable con buscador (lupa) para elegir una receta o un producto entre muchos.
 // Se puede escribir para filtrar (sin importar tildes ni mayúsculas) y moverse con las flechas.
@@ -91,7 +92,7 @@ export function SearchSelect({ value, options, onChange, label, placeholder = 'S
               onMouseEnter={() => setActive(row.index)} onClick={() => choose(row.index)}
               className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ${row.index === active ? 'bg-neutral-100' : ''}`}>
               <span className="min-w-0 flex-1 truncate">{row.option.label}</span>
-              {row.option.hint && (query.trim() || !row.option.group) && <span className="shrink-0 text-xs text-neutral-400">{row.option.hint}</span>}
+              {row.option.hint && (query.trim() || !row.option.group || row.option.pinHint) && <span className="shrink-0 text-xs text-neutral-400">{row.option.hint}</span>}
               {row.option.value === value && <Check size={14} className="shrink-0 text-neutral-500" />}
             </li>)}
         {!filtered.length && <li role="presentation" className="px-3 py-3 text-sm text-neutral-400">No hay nada que se llame así.</li>}

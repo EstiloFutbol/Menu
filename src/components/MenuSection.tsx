@@ -1,6 +1,6 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Copy, LockKeyhole, Plus, RotateCcw, Trash2, UtensilsCrossed, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Copy, LockKeyhole, Package, Plus, RotateCcw, Trash2, UtensilsCrossed, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { addDays, aggregateNeeds, compareNeedWithPantry, convertCompatibleQuantity, formatBaseQuantity, formatQuantity, formatWeekRange, localDateString, pendingPlannedLines, shouldShowPantryItem, startOfWeek, weekdayIndex, weekdayNames, type WeekStart } from '../lib/domain'
+import { addDays, aggregateNeeds, compareNeedWithPantry, convertCompatibleQuantity, formatBaseQuantity, formatQuantity, formatWeekRange, localDateString, formatPantryAmount, pantryStockText, pendingPlannedLines, shouldShowPantryItem, startOfWeek, weekdayIndex, weekdayNames, type WeekStart } from '../lib/domain'
 import { describeUndo, type UndoResult } from '../lib/consumption'
 import { describeWeekCopy, type WeekCopyResult } from '../lib/week-copy'
 import { friendlyError } from '../lib/errors'
@@ -307,7 +307,7 @@ export default function MenuSection() {
   const recipeOptions = useMemo<SearchOption[]>(() => recipes.map((recipe) => ({ value: recipe.id, label: recipe.name })), [recipes])
   // Productos para el buscador: primero los de la despensa; después, el resto del catálogo.
   const productSelectOptions = (ingredientId: string): SearchOption[] => [
-    ...productOptionsFor(ingredientId).map((ingredient) => ({ value: ingredient.id, label: ingredient.name, group: 'En tu despensa' })),
+    ...productOptionsFor(ingredientId).map((ingredient) => ({ value: ingredient.id, label: ingredient.name, hint: pantryStockText(pantryByIngredient.get(ingredient.id), 'hint') || undefined, pinHint: true, group: 'En tu despensa' })),
     ...otherIngredients.map((ingredient) => ({ value: ingredient.id, label: ingredient.name, hint: 'a la compra', group: 'Resto del catálogo (irá a la lista de la compra)' })),
   ]
   const productOptionsFor = (ingredientId: string) => {
@@ -315,9 +315,12 @@ export default function MenuSection() {
     return [...(keep ? ingredients.filter((ingredient) => ingredient.id === ingredientId) : []), ...availableIngredients]
   }
   const renderShortfall = (item: SlotDraftProduct) => {
-    const shortfall = pantryShortfall(item, pantryByIngredient.get(item.ingredientId))
-    if (!shortfall) return null
-    return <p className="order-5 col-span-full flex items-center gap-1.5 text-xs text-amber-700 sm:order-none"><AlertTriangle size={13} className="shrink-0" /> Tienes {formatQuantity(shortfall.have)} {shortfall.unit}; faltarían {formatQuantity(shortfall.missing)} {shortfall.unit}, que irán a la lista de la compra.</p>
+    if (!item.ingredientId || item.locked) return null
+    const pantryRow = pantryByIngredient.get(item.ingredientId)
+    const shortfall = pantryShortfall(item, pantryRow)
+    // Cuánto hay en la despensa del producto elegido; si no llega, el aviso de lo que falta.
+    if (!shortfall) return <p className="order-5 col-span-full flex items-center gap-1.5 text-xs text-neutral-500 sm:order-none"><Package size={13} className="shrink-0" /> {pantryStockText(pantryRow, 'line')}</p>
+    return <p className="order-5 col-span-full flex items-center gap-1.5 text-xs text-amber-700 sm:order-none"><AlertTriangle size={13} className="shrink-0" /> Tienes {formatPantryAmount(shortfall.have, shortfall.unit)} en tu despensa; faltarían {formatPantryAmount(shortfall.missing, shortfall.unit)}, que irán a la lista de la compra.</p>
   }
 
   // «Añadir en varias comidas o días» está siempre disponible si la comida tiene algo y repite todo lo que hay.
