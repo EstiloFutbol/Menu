@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.17 — 2026-12-05
+
+- La lista de la compra solo incluye lo planificado **a partir de mañana**: lo que apuntas para hoy o días pasados ya no se añade. El resumen de la semana del menú cuenta lo mismo.
+- Al añadir un producto a una comida de hoy o de días pasados, ya no dice que lo que falte irá a la lista de la compra.
+
 ## 0.6.16 — 2026-12-04
 
 - Al añadir un producto a una comida del menú, ves cuánto tienes en la despensa: en la lista para elegir («tienes 750 g», «queda poco») y debajo del producto elegido.

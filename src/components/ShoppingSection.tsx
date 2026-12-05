@@ -169,6 +169,7 @@ function ShoppingSection() {
         .from('menu_entries')
         .select(`
           id,
+          planned_date,
           is_eating_out,
           menu_entry_recipes(
             id,
@@ -204,7 +205,8 @@ function ShoppingSection() {
       if (pantryError) throw pantryError
       const pantry = (pantryData ?? []) as PantryItem[]
       const pantryByIngredient = new Map(pantry.map((item) => [item.ingredient_id, item]))
-      const needs = aggregateNeeds(pendingPlannedLines((menuData ?? []) as unknown as PlanEntryForNeeds[]))
+      // Lo de hoy y días pasados no va a la lista: solo lo planificado a partir de mañana.
+      const needs = aggregateNeeds(pendingPlannedLines((menuData ?? []) as unknown as PlanEntryForNeeds[], localDateString(new Date())))
 
       // Lo que se conserva al regenerar (manuales y comprados que aún no están en despensa) ya cubre
       // parte de lo necesario, así que se descuenta para no duplicarlo. Lo ya añadido a la despensa
@@ -485,7 +487,7 @@ function ShoppingSection() {
         <div className="rounded-3xl border border-dashed border-neutral-300 bg-white p-8 text-center">
           <ShoppingBasket className="mx-auto text-neutral-300" size={32} />
           <h2 className="mt-3 text-lg font-semibold">Todavía no hay lista</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-neutral-500">Planifica recetas o productos en Menú y pulsa “Generar desde menú”. Se tendrán en cuenta las raciones y la despensa.</p>
+          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-neutral-500">Planifica recetas o productos en Menú y pulsa “Generar desde menú”. Se tendrán en cuenta las raciones y la despensa, y solo lo planificado a partir de mañana.</p>
         </div>
       ) : (
         <div data-tour="compra-lista" className="space-y-4">

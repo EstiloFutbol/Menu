@@ -128,7 +128,7 @@ export default function MenuSection() {
   // Resumen semanal: lo pendiente del menú comparado con la despensa, con el mismo cálculo que la lista de la compra.
   const weekSummary = useMemo(() => {
     const names = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient.name]))
-    return aggregateNeeds(pendingPlannedLines(entries))
+    return aggregateNeeds(pendingPlannedLines(entries, localDateString(new Date())))
       .map((need) => ({ need, name: names.get(need.ingredientId) ?? 'Producto', comparison: compareNeedWithPantry(need, pantryByIngredient.get(need.ingredientId)) }))
       .sort((a, b) => Number(b.comparison.missing > 0) - Number(a.comparison.missing > 0) || a.name.localeCompare(b.name, 'es'))
   }, [entries, ingredients, pantryByIngredient])
@@ -319,8 +319,10 @@ export default function MenuSection() {
     const pantryRow = pantryByIngredient.get(item.ingredientId)
     const shortfall = pantryShortfall(item, pantryRow)
     // Cuánto hay en la despensa del producto elegido; si no llega, el aviso de lo que falta.
-    if (!shortfall) return <p className="order-5 col-span-full flex items-center gap-1.5 text-xs text-neutral-500 sm:order-none"><Package size={13} className="shrink-0" /> {pantryStockText(pantryRow, 'line')}</p>
-    return <p className="order-5 col-span-full flex items-center gap-1.5 text-xs text-amber-700 sm:order-none"><AlertTriangle size={13} className="shrink-0" /> Tienes {formatPantryAmount(shortfall.have, shortfall.unit)} en tu despensa; faltarían {formatPantryAmount(shortfall.missing, shortfall.unit)}, que irán a la lista de la compra.</p>
+    // Lo que falte solo va a la lista de la compra si la comida es de mañana en adelante.
+    const toShopping = Boolean(draft && draft.date > localDateString(new Date()))
+    if (!shortfall) return <p className="order-5 col-span-full flex items-center gap-1.5 text-xs text-neutral-500 sm:order-none"><Package size={13} className="shrink-0" /> {pantryStockText(pantryRow, 'line', toShopping)}</p>
+    return <p className="order-5 col-span-full flex items-center gap-1.5 text-xs text-amber-700 sm:order-none"><AlertTriangle size={13} className="shrink-0" /> Tienes {formatPantryAmount(shortfall.have, shortfall.unit)} en tu despensa; faltarían {formatPantryAmount(shortfall.missing, shortfall.unit)}{toShopping ? ', que irán a la lista de la compra' : ''}.</p>
   }
 
   // «Añadir en varias comidas o días» está siempre disponible si la comida tiene algo y repite todo lo que hay.
@@ -392,7 +394,7 @@ export default function MenuSection() {
       {showSummary && <div className="border-t border-neutral-100">
         <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,80px))] gap-2 bg-neutral-50 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-neutral-400 sm:px-5"><span>Producto</span><span className="text-right">Necesitas</span><span className="text-right">Tienes</span><span className="text-right">Falta</span></div>
         <div className="divide-y divide-neutral-100">{weekSummary.map(({ need, name, comparison }) => <div key={`${need.ingredientId}:${need.baseUnit}`} className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,80px))] items-center gap-2 px-4 py-2 text-sm sm:px-5"><span className="truncate text-neutral-800">{name}</span><span className="text-right text-neutral-600">{formatBaseQuantity(need.needed, need.baseUnit)}</span><span className="text-right text-neutral-600">{comparison.have == null ? '¿?' : formatBaseQuantity(comparison.have, need.baseUnit)}</span><span className={`text-right font-medium ${comparison.pantryCheckRequired ? 'text-amber-700' : comparison.missing > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{comparison.pantryCheckRequired ? 'Revisar' : comparison.missing > 0 ? formatBaseQuantity(comparison.missing, need.baseUnit) : 'OK'}</span></div>)}</div>
-        <p className="border-t border-neutral-100 px-4 py-2 text-[11px] text-neutral-400 sm:px-5">Solo cuenta lo que aún no has consumido. “Revisar” significa que la despensa no tiene una cantidad comparable.</p>
+        <p className="border-t border-neutral-100 px-4 py-2 text-[11px] text-neutral-400 sm:px-5">Solo cuenta lo que aún no has consumido y está planificado a partir de mañana (lo de hoy y días pasados no va a la lista de la compra). “Revisar” significa que la despensa no tiene una cantidad comparable.</p>
       </div>}
     </section>}
     {weekCopyMessage && <div className="flex items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><span>{weekCopyMessage}</span><button onClick={() => setWeekCopyMessage('')} className="shrink-0 text-emerald-700" aria-label="Cerrar aviso"><X size={16} /></button></div>}
