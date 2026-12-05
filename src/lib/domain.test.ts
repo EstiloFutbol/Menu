@@ -120,6 +120,17 @@ describe('pendingPlannedLines', () => {
       { ingredientId: 'yogur', quantity: 1, unit: 'unidad' },
     ])
   })
+
+  it('con la fecha de hoy, solo cuenta lo planificado a partir de mañana', () => {
+    const product = (id: string) => [{ id, ingredient_id: id, quantity: 1, unit: 'unidad' as const }]
+    const entries = [
+      { planned_date: '2026-12-04', menu_entry_products: product('ayer') },
+      { planned_date: '2026-12-05', menu_entry_products: product('hoy') },
+      { planned_date: '2026-12-06', menu_entry_products: product('manana') },
+    ]
+    expect(pendingPlannedLines(entries, '2026-12-05').map((line) => line.ingredientId)).toEqual(['manana'])
+    expect(pendingPlannedLines(entries).map((line) => line.ingredientId)).toEqual(['ayer', 'hoy', 'manana'])
+  })
 })
 
 describe('formatBaseQuantity', () => {
@@ -147,6 +158,7 @@ describe('despensa al planificar el menú', () => {
     for (const row of [undefined, { quantity: 0, unit: 'g' as const, status: null }, { quantity: null, unit: null, status: 'no_tengo' as const }]) {
       expect(pantryStockText(row, 'line')).toBe('No está en tu despensa: irá a la lista de la compra.')
       expect(pantryStockText(row, 'hint')).toBe('')
+      expect(pantryStockText(row, 'line', false)).toBe('No está en tu despensa.')
     }
   })
 })
