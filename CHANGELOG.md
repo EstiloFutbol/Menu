@@ -9,7 +9,8 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 ## 0.6.16 — 2026-12-04
 
 - Al añadir un producto a una comida del menú, ves cuánto tienes en la despensa: en la lista para elegir («tienes 750 g», «queda poco») y debajo del producto elegido.
-- Si no lo tienes, te avisa de que irá a la lista de la compra; si no llega, de cuánto falta.
+- Si no lo tienes, te lo dice; si no llega, te dice cuánto falta.
+- La lista de la compra solo incluye lo planificado **a partir de mañana**. Lo que apuntas para hoy o días pasados ya no se añade a la lista. El resumen de la semana del menú cuenta lo mismo.
 
 ## 0.6.15 — 2026-12-04
 
