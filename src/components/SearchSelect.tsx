@@ -4,7 +4,8 @@ import { rankBySearch } from '../lib/search'
 
 // hint: aclaración a la derecha. Si la opción tiene grupo, solo se ve al buscar (sin buscar ya lo dice el grupo),
 // salvo que lleve pinHint (por ejemplo, cuánto hay en la despensa).
-export type SearchOption = { value: string; label: string; hint?: string; pinHint?: boolean; group?: string }
+// keywords: otras palabras con las que se encuentra (sinónimos: «papa» encuentra «Patata»).
+export type SearchOption = { value: string; label: string; hint?: string; pinHint?: boolean; group?: string; keywords?: string }
 
 // Desplegable con buscador (lupa) para elegir una receta o un producto entre muchos.
 // Se puede escribir para filtrar (sin importar tildes ni mayúsculas) y moverse con las flechas.
@@ -28,7 +29,7 @@ export function SearchSelect({ value, options, onChange, label, placeholder = 'S
   const listId = useId()
   const selected = options.find((option) => option.value === value)
 
-  const filtered = useMemo(() => rankBySearch(options, query, (option) => option.label), [options, query])
+  const filtered = useMemo(() => rankBySearch(options, query, (option) => (option.keywords ? `${option.label} ${option.keywords}` : option.label)), [options, query])
   // Con búsqueda se ordena por relevancia; sin ella, se respetan los grupos.
   const rows = useMemo(() => {
     const result: Array<{ kind: 'group'; label: string } | { kind: 'option'; option: SearchOption; index: number }> = []

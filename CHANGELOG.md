@@ -6,6 +6,14 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.18 — 2026-12-06
+
+- Llega la **lista común de alimentos**: al buscar un producto en el menú, las recetas, la despensa, la lista de la compra o los tickets, además de tus productos salen alimentos que aún no tienes, listos para usar. De momento está la fruta y la verdura (96 alimentos); el resto de categorías irá llegando.
+- Se encuentran también por otros nombres: «papa» encuentra «Patata» y «clementina», «Mandarina».
+- Al elegir uno, se añade a tus productos solo para tu hogar, con su categoría y su unidad.
+- Tus productos de siempre no cambian. Si ya tenías uno con el mismo nombre, se sigue usando el tuyo.
+- En el menú, para comidas de hoy o de días pasados el buscador ya no dice «a la compra» en lo que no tienes en la despensa, porque no se añade a la lista.
+
 ## 0.6.17 — 2026-12-05
 
 - La lista de la compra solo incluye lo planificado **a partir de mañana**: lo que apuntas para hoy o días pasados ya no se añade. El resumen de la semana del menú cuenta lo mismo.

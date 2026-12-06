@@ -5,6 +5,7 @@ import { parseDecimalInput } from '../lib/receipt'
 import { friendlyError } from '../lib/errors'
 import { useSettings } from '../lib/settings'
 import { supabase } from '../lib/supabase'
+import { findFoodByName, loadAvailableFoods, type CatalogFood } from '../lib/foods'
 import { NumberInput } from './NumberInput'
 import { isQuietRefresh, useRefreshOnReturn } from '../lib/refresh'
 import { QuickList } from './QuickList'
@@ -61,6 +62,8 @@ function ShoppingSection() {
   const [listId, setListId] = useState<string | null>(null)
   const [items, setItems] = useState<ShoppingItem[]>([])
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  // Alimentos de la lista común que el hogar aún no tiene.
+  const [foods, setFoods] = useState<CatalogFood[]>([])
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [addingToPantry, setAddingToPantry] = useState(false)
@@ -134,6 +137,7 @@ function ShoppingSection() {
         if (ingredientsError) setError(friendlyError(ingredientsError, 'No se pudieron cargar los productos.'))
         else setIngredients((data ?? []) as Ingredient[])
       })
+    void loadAvailableFoods().then(setFoods)
   }, [])
 
   const ensureList = async () => {
@@ -311,6 +315,8 @@ function ShoppingSection() {
         if (createError || !created) throw createError ?? new Error('No se pudo crear el producto.')
         ingredient = created as Ingredient
         setIngredients((current) => [...current, ingredient!].sort((a, b) => a.name.localeCompare(b.name, 'es')))
+        // Si se llamaba como un alimento de la lista común, ha quedado enlazado: ya no se ofrece.
+        void loadAvailableFoods().then(setFoods)
       }
 
       const quantity = manualQuantity.trim() ? parseDecimalInput(manualQuantity) : null
@@ -455,7 +461,7 @@ function ShoppingSection() {
 
       {showManual && (
         <form onSubmit={addManualItem} className="rounded-3xl border border-neutral-200 bg-white p-4">
-          <datalist id="shopping-products">{ingredients.map((ingredient) => <option key={ingredient.id} value={ingredient.name} />)}</datalist>
+          <datalist id="shopping-products">{ingredients.map((ingredient) => <option key={ingredient.id} value={ingredient.name} />)}{foods.map((food) => <option key={`lista-${food.id}`} value={food.name} />)}</datalist>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px_130px_auto]">
             <input
               list="shopping-products"
@@ -463,7 +469,7 @@ function ShoppingSection() {
               onChange={(event) => {
                 const value = event.target.value
                 setManualName(value)
-                const match = ingredients.find((ingredient) => ingredient.name.trim().toLowerCase() === value.trim().toLowerCase())
+                const match = ingredients.find((ingredient) => ingredient.name.trim().toLowerCase() === value.trim().toLowerCase()) ?? findFoodByName(foods, value)
                 if (match?.default_unit) setManualUnit(match.default_unit)
               }}
               placeholder="Buscar o escribir un producto nuevo"
@@ -474,7 +480,7 @@ function ShoppingSection() {
             <select value={manualUnit} onChange={(event) => setManualUnit(event.target.value as Unit)} className="rounded-xl border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-neutral-400">{units.map((unit) => <option key={unit}>{unit}</option>)}</select>
             <button className="rounded-xl bg-marca px-4 py-2.5 text-sm font-medium text-white">Añadir</button>
           </div>
-          <p className="mt-2 text-xs text-neutral-400">Selecciona un producto existente o escribe uno nuevo. Si no existe, se creará automáticamente en el catálogo con la unidad elegida y categoría “Otros”.</p>
+          <p className="mt-2 text-xs text-neutral-400">Selecciona un producto o escribe uno nuevo. Si no lo tienes, se creará con la unidad elegida: si está en la lista común de alimentos, con su categoría; si no, en “Otros”.</p>
         </form>
       )}
 

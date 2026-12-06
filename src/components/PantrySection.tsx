@@ -4,6 +4,8 @@ import { formatQuantity, shouldShowPantryItem } from '../lib/domain'
 import { friendlyError } from '../lib/errors'
 import { normalizeReceiptName } from '../lib/receipt'
 import { supabase } from '../lib/supabase'
+import { foodSearchText, loadAvailableFoods, startUsingFood, withProduct, type CatalogFood } from '../lib/foods'
+import { normalizeSearch, rankBySearch } from '../lib/search'
 import ProductCatalogSection from './ProductCatalogSection'
 import { NumberInput } from './NumberInput'
 import type { PantryNotice } from '../lib/pantry-notice'
@@ -34,6 +36,8 @@ function PantrySection({ notice = null, onDismissNotice }: { notice?: PantryNoti
   const fromTicket = useMemo(() => new Set((notice?.names ?? []).map(normalizeReceiptName)), [notice])
   const [items, setItems] = useState<PantryItem[]>([])
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  // Alimentos de la lista común que el hogar aún no tiene.
+  const [foods, setFoods] = useState<CatalogFood[]>([])
   const [query, setQuery] = useState('')
   const [view, setView] = useState<'stock' | 'products'>('stock')
   const [loading, setLoading] = useState(true)
@@ -50,12 +54,14 @@ function PantrySection({ notice = null, onDismissNotice }: { notice?: PantryNoti
   const loadData = useCallback(async () => {
     if (!supabase) return
     if (!isQuietRefresh()) setLoading(true); setError(null)
-    const [{ data: ingredientData, error: ingredientError }, { data: pantryData, error: pantryError }] = await Promise.all([
+    const [{ data: ingredientData, error: ingredientError }, { data: pantryData, error: pantryError }, available] = await Promise.all([
       supabase.from('ingredients').select('id,name,category,default_unit').order('name'),
       supabase.from('pantry_items').select('id,quantity,unit,status,notes,ingredient:ingredients(id,name,category,default_unit)').order('updated_at', { ascending: false }),
+      loadAvailableFoods(),
     ])
     if (ingredientError || pantryError) { setError(friendlyError(ingredientError ?? pantryError, 'No se pudo cargar la despensa.')); setLoading(false); return }
     setIngredients((ingredientData ?? []) as Ingredient[])
+    setFoods(available)
     setItems((pantryData ?? []) as unknown as PantryItem[])
     setLoading(false)
   }, [])
@@ -81,6 +87,9 @@ function PantrySection({ notice = null, onDismissNotice }: { notice?: PantryNoti
     if (!value) return ingredients.slice(0, 8)
     return ingredients.filter((ingredient) => ingredient.name.toLowerCase().includes(value)).slice(0, 8)
   }, [ingredients, ingredientQuery])
+  // Después de tus productos, los alimentos de la lista común (con sinónimos: «papa» encuentra «Patata»).
+  const foodMatches = useMemo(() => ingredientQuery.trim() ? rankBySearch(foods, ingredientQuery, foodSearchText).slice(0, Math.max(3, 8 - ingredientMatches.length)) : [], [foods, ingredientQuery, ingredientMatches.length])
+  const foodNamedAsQuery = useMemo(() => foods.some((food) => normalizeSearch(food.name) === normalizeSearch(ingredientQuery)), [foods, ingredientQuery])
 
   function openCreate() { setEditingId(null); setForm(emptyForm()); setIngredientQuery(''); setError(null); setFormOpen(true) }
   function openEdit(item: PantryItem) {
@@ -92,6 +101,17 @@ function PantrySection({ notice = null, onDismissNotice }: { notice?: PantryNoti
     const unit = ingredient.default_unit ?? 'unidad'
     setForm((current) => ({ ...current, ingredientId: ingredient.id, ingredientName: ingredient.name, category: ingredient.category ?? 'Otros', defaultUnit: unit, unit, isNewIngredient: false }))
     setIngredientQuery(ingredient.name)
+  }
+  async function chooseFood(food: CatalogFood) {
+    setError(null)
+    try {
+      const product = await startUsingFood(food.id)
+      setIngredients((current) => withProduct(current, product))
+      setFoods((current) => current.filter((candidate) => candidate.id !== food.id))
+      selectIngredient(product)
+    } catch (failure) {
+      setError(friendlyError(failure, 'No se pudo añadir el alimento. Inténtalo de nuevo.'))
+    }
   }
   function chooseNewIngredient() { const name = ingredientQuery.trim(); if (!name) return; setForm((current) => ({ ...current, ingredientId: '', ingredientName: name, isNewIngredient: true })) }
 
@@ -129,7 +149,7 @@ function PantrySection({ notice = null, onDismissNotice }: { notice?: PantryNoti
   if (formOpen) return <div className="mx-auto max-w-3xl space-y-5">
     <div className="flex items-center justify-between gap-4"><div><p className="text-sm font-medium text-neutral-500">Despensa</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-950">{editingId ? 'Editar producto' : 'Añadir producto'}</h1></div><button type="button" onClick={() => setFormOpen(false)} className="rounded-2xl border border-neutral-200 bg-white p-2.5 text-neutral-600 shadow-sm" aria-label="Cerrar"><X size={19} /></button></div>
     <form onSubmit={handleSubmit} className="space-y-5">
-      <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"><h2 className="text-lg font-semibold">Ingrediente</h2>{editingId ? <div className="mt-4 rounded-2xl bg-neutral-50 px-4 py-3"><p className="font-medium">{form.ingredientName}</p><p className="mt-1 text-xs text-neutral-500">{form.category}</p></div> : <div className="relative mt-4"><label className="text-sm font-medium text-neutral-700">Buscar ingrediente</label><input value={ingredientQuery} onChange={(event) => { setIngredientQuery(event.target.value); setForm((current) => ({ ...current, ingredientId: '', ingredientName: '', isNewIngredient: false })) }} placeholder="Ej. arroz, leche, tomate..." className="mt-2 w-full rounded-2xl border border-neutral-200 px-4 py-3 text-sm outline-none focus:border-neutral-400" />{ingredientQuery && !form.ingredientId && !form.isNewIngredient && <div className="mt-2 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-lg">{ingredientMatches.map((ingredient) => <button type="button" key={ingredient.id} onClick={() => selectIngredient(ingredient)} className="flex w-full items-center justify-between border-b border-neutral-100 px-4 py-3 text-left last:border-0 hover:bg-neutral-50"><span className="text-sm font-medium">{ingredient.name}</span><span className="text-xs text-neutral-400">{ingredient.category ?? 'Sin categoría'}</span></button>)}{!ingredients.some((ingredient) => ingredient.name.toLowerCase() === ingredientQuery.trim().toLowerCase()) && <button type="button" onClick={chooseNewIngredient} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium"><Plus size={16} /> Crear “{ingredientQuery.trim()}”</button>}</div>}</div>}
+      <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"><h2 className="text-lg font-semibold">Ingrediente</h2>{editingId ? <div className="mt-4 rounded-2xl bg-neutral-50 px-4 py-3"><p className="font-medium">{form.ingredientName}</p><p className="mt-1 text-xs text-neutral-500">{form.category}</p></div> : <div className="relative mt-4"><label className="text-sm font-medium text-neutral-700">Buscar ingrediente</label><input value={ingredientQuery} onChange={(event) => { setIngredientQuery(event.target.value); setForm((current) => ({ ...current, ingredientId: '', ingredientName: '', isNewIngredient: false })) }} placeholder="Ej. arroz, leche, tomate..." className="mt-2 w-full rounded-2xl border border-neutral-200 px-4 py-3 text-sm outline-none focus:border-neutral-400" />{ingredientQuery && !form.ingredientId && !form.isNewIngredient && <div className="mt-2 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-lg">{ingredientMatches.map((ingredient) => <button type="button" key={ingredient.id} onClick={() => selectIngredient(ingredient)} className="flex w-full items-center justify-between border-b border-neutral-100 px-4 py-3 text-left last:border-0 hover:bg-neutral-50"><span className="text-sm font-medium">{ingredient.name}</span><span className="text-xs text-neutral-400">{ingredient.category ?? 'Sin categoría'}</span></button>)}{foodMatches.map((food) => <button type="button" key={`lista-${food.id}`} onClick={() => void chooseFood(food)} className="flex w-full items-center justify-between border-b border-neutral-100 px-4 py-3 text-left last:border-0 hover:bg-neutral-50"><span className="text-sm font-medium">{food.name}</span><span className="text-xs text-neutral-400">{food.category}</span></button>)}{!ingredients.some((ingredient) => ingredient.name.toLowerCase() === ingredientQuery.trim().toLowerCase()) && !foodNamedAsQuery && <button type="button" onClick={chooseNewIngredient} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium"><Plus size={16} /> Crear “{ingredientQuery.trim()}”</button>}</div>}</div>}
         {form.isNewIngredient && <div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium text-neutral-700">Categoría<select value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))} className="mt-2 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm">{categories.map((category) => <option key={category}>{category}</option>)}</select></label><label className="text-sm font-medium text-neutral-700">Unidad habitual<select value={form.defaultUnit} onChange={(event) => { const unit = event.target.value as Unit; setForm((current) => ({ ...current, defaultUnit: unit, unit })) }} className="mt-2 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm">{units.map((unit) => <option key={unit}>{unit}</option>)}</select></label></div>}
       </section>
       <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"><h2 className="text-lg font-semibold">Cómo quieres controlarlo</h2><div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-neutral-100 p-1"><button type="button" onClick={() => setForm((current) => ({ ...current, mode: 'quantity' }))} className={`rounded-xl px-3 py-2.5 text-sm font-medium ${form.mode === 'quantity' ? 'bg-white shadow-sm' : 'text-neutral-500'}`}>Cantidad exacta</button><button type="button" onClick={() => setForm((current) => ({ ...current, mode: 'status' }))} className={`rounded-xl px-3 py-2.5 text-sm font-medium ${form.mode === 'status' ? 'bg-white shadow-sm' : 'text-neutral-500'}`}>Solo estado</button></div>

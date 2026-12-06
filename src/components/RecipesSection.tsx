@@ -4,6 +4,7 @@ import { friendlyError } from '../lib/errors'
 import { guessCategory, matchCatalogName, parseRecipeText } from '../lib/recipe-import'
 import { supabase } from '../lib/supabase'
 import { matchesSearch, rankBySearch } from '../lib/search'
+import { findFoodByName, foodSearchText, loadAvailableFoods, type CatalogFood } from '../lib/foods'
 import { useTutorial } from '../lib/tutorial'
 import { NumberInput } from './NumberInput'
 import { setLeaveGuard } from '../lib/leave-guard'
@@ -105,28 +106,40 @@ const emptyForm = (): FormState => ({
 
 const numberOrNull = (value: string) => (value.trim() === '' ? null : Number(value))
 
+// Lo que se puede elegir al escribir un ingrediente: los productos del hogar y,
+// después, los alimentos de la lista común que el hogar aún no tiene.
+type IngredientChoice = { key: string; name: string; category: string | null; default_unit: Unit | null; search: string; product?: Ingredient }
+
 function IngredientEditor({
   value,
   ingredients,
+  foods,
   onChange,
   onRemove,
 }: {
   value: IngredientDraft
   ingredients: Ingredient[]
+  foods: CatalogFood[]
   onChange: (next: IngredientDraft) => void
   onRemove: () => void
 }) {
   const [showMatches, setShowMatches] = useState(false)
+  const choices = useMemo<IngredientChoice[]>(() => [
+    ...ingredients.map((item) => ({ key: item.id, name: item.name, category: item.category, default_unit: item.default_unit, search: item.name, product: item })),
+    ...foods.map((food) => ({ key: `lista-${food.id}`, name: food.name, category: food.category, default_unit: food.default_unit, search: foodSearchText(food) })),
+  ], [ingredients, foods])
   // Sin tener en cuenta tildes ni mayúsculas, y primero lo que empieza por lo escrito.
-  const matches = useMemo(() => rankBySearch(ingredients, value.name, (item) => item.name).slice(0, 8), [ingredients, value.name])
+  const matches = useMemo(() => rankBySearch(choices, value.name, (item) => item.search).slice(0, 8), [choices, value.name])
 
-  const selectIngredient = (ingredient: Ingredient) => {
+  // Un alimento de la lista común se guarda por su nombre: al guardar la receta se
+  // crea el producto del hogar, ya enlazado a la lista.
+  const selectIngredient = (choice: IngredientChoice) => {
     onChange({
       ...value,
-      ingredientId: ingredient.id,
-      name: ingredient.name,
-      category: ingredient.category ?? 'Otros',
-      unit: ingredient.default_unit ?? value.unit,
+      ingredientId: choice.product?.id ?? '',
+      name: choice.name,
+      category: choice.category ?? 'Otros',
+      unit: choice.default_unit ?? value.unit,
       isNew: false,
     })
     setShowMatches(false)
@@ -143,13 +156,14 @@ function IngredientEditor({
             onChange={(event) => {
               const name = event.target.value
               const exact = ingredients.find((item) => item.name.toLocaleLowerCase('es') === name.trim().toLocaleLowerCase('es'))
+              const food = exact ? undefined : findFoodByName(foods, name)
               onChange({
                 ...value,
                 name,
                 ingredientId: exact?.id ?? '',
-                category: exact?.category ?? value.category,
-                unit: exact?.default_unit ?? value.unit,
-                isNew: !exact,
+                category: exact?.category ?? food?.category ?? value.category,
+                unit: exact?.default_unit ?? food?.default_unit ?? value.unit,
+                isNew: !exact && !food,
               })
               setShowMatches(true)
             }}
@@ -162,7 +176,7 @@ function IngredientEditor({
               {matches.map((item) => (
                 <button
                   type="button"
-                  key={item.id}
+                  key={item.key}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => selectIngredient(item)}
                   className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-50"
@@ -252,6 +266,7 @@ function IngredientEditor({
 export default function RecipesSection() {
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [foods, setFoods] = useState<CatalogFood[]>([])
   const [mode, setMode] = useState<'list' | 'form'>('list')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm())
@@ -273,12 +288,13 @@ export default function RecipesSection() {
     if (!supabase) return
     if (!isQuietRefresh()) setLoading(true)
     setError(null)
-    const [{ data: recipeData, error: recipeError }, { data: ingredientData, error: ingredientError }] = await Promise.all([
+    const [{ data: recipeData, error: recipeError }, { data: ingredientData, error: ingredientError }, available] = await Promise.all([
       supabase
         .from('recipes')
         .select('*, recipe_ingredients(id, quantity, unit, notes, ingredient:ingredients(id, name, category, default_unit)), recipe_steps(id, step_number, instruction)')
         .order('name'),
       supabase.from('ingredients').select('id, name, category, default_unit').order('name'),
+      loadAvailableFoods(),
     ])
 
     if (recipeError || ingredientError) {
@@ -291,6 +307,7 @@ export default function RecipesSection() {
       }))
       setRecipes(normalized)
       setIngredients((ingredientData ?? []) as Ingredient[])
+      setFoods(available)
     }
     setLoading(false)
   }, [])
@@ -576,6 +593,7 @@ export default function RecipesSection() {
                 key={index}
                 value={item}
                 ingredients={ingredients}
+                foods={foods}
                 onChange={(next) => setForm({ ...form, ingredients: form.ingredients.map((current, itemIndex) => itemIndex === index ? next : current) })}
                 onRemove={() => setForm({ ...form, ingredients: form.ingredients.filter((_, itemIndex) => itemIndex !== index) })}
               />
