@@ -4,7 +4,8 @@
 \set ON_ERROR_STOP on
 
 -- 1. Ninguna fila desaparece ni cambia en ninguna tabla. Se ignoran solo las columnas
---    nuevas, que quedan vacías: household_id en app_invites, y tutorials_seen y display_name en user_settings.
+--    nuevas, que quedan vacías: household_id en app_invites, tutorials_seen y display_name en user_settings,
+--    y el enlace a la lista común con sus pesos y nutrientes en ingredients.
 do $$
 declare r record; v_rows int; v_hash text;
 begin
@@ -12,13 +13,15 @@ begin
     execute format('select count(*) from public.%I', r.name) into v_rows;
     assert v_rows = r.rows, format('%s: había %s filas y ahora hay %s', r.name, r.rows, v_rows);
     if r.name = 'app_invites' then
-      execute 'select md5(coalesce(string_agg(r, ''|'' order by r), '''')) from (select (to_jsonb(x) - ''household_id'' - ''tutorials_seen'' - ''display_name'')::text as r from public.app_invites x) s' into v_hash;
+      execute 'select md5(coalesce(string_agg(r, ''|'' order by r), '''')) from (select (to_jsonb(x) - ''household_id'' - ''tutorials_seen'' - ''display_name'' - array[''food_id'', ''unit_weight_g'', ''package_weight_g'', ''density_g_ml'', ''nutrition_basis'', ''kcal'', ''protein_g'', ''carbs_g'', ''sugars_g'', ''fat_g'', ''saturated_fat_g'', ''fiber_g'', ''salt_g''])::text as r from public.app_invites x) s' into v_hash;
     else
-      execute format('select md5(coalesce(string_agg(r, ''|'' order by r), '''')) from (select (to_jsonb(x) - ''household_id'' - ''tutorials_seen'' - ''display_name'')::text as r from public.%I x) s', r.name) into v_hash;
+      execute format('select md5(coalesce(string_agg(r, ''|'' order by r), '''')) from (select (to_jsonb(x) - ''household_id'' - ''tutorials_seen'' - ''display_name'' - array[''food_id'', ''unit_weight_g'', ''package_weight_g'', ''density_g_ml'', ''nutrition_basis'', ''kcal'', ''protein_g'', ''carbs_g'', ''sugars_g'', ''fat_g'', ''saturated_fat_g'', ''fiber_g'', ''salt_g''])::text as r from public.%I x) s', r.name) into v_hash;
     end if;
     assert v_hash = r.hash, format('%s: ha cambiado el contenido', r.name);
   end loop;
   assert (select count(*) from public.app_invites where household_id is not null) = 0, 'alguna invitación antigua cambió de tipo';
+  assert (select count(*) from public.ingredients where num_nonnulls(food_id, unit_weight_g, package_weight_g, density_g_ml, nutrition_basis, kcal, protein_g, carbs_g, sugars_g, fat_g, saturated_fat_g, fiber_g, salt_g) > 0) = 0,
+    'algún producto que ya existía quedó enlazado a la lista o con pesos o nutrientes';
 end $$;
 
 -- 2. Cada cuenta sigue en su hogar personal, como responsable, viendo sus datos,

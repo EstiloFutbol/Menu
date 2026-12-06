@@ -8,6 +8,7 @@ import { buildReceiptImageVariants } from '../lib/receipt-image'
 import { convertCompatibleQuantity } from '../lib/domain'
 import { friendlyError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
+import { findFoodByName, loadAvailableFoods, type CatalogFood } from '../lib/foods'
 import { NumberInput } from './NumberInput'
 import type { PantryNotice } from '../lib/pantry-notice'
 import { setLeaveGuard } from '../lib/leave-guard'
@@ -60,6 +61,8 @@ function lineId(index: number) {
 // onImported: se llama tras importar un ticket que ha añadido productos a la despensa.
 export default function ReceiptImportSection({ onImported }: { onImported?: (notice: PantryNotice) => void }) {
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  // Alimentos de la lista común que el hogar aún no tiene.
+  const [foods, setFoods] = useState<CatalogFood[]>([])
   const [aliases, setAliases] = useState<Alias[]>([])
   const [pantry, setPantry] = useState<PantryItem[]>([])
   const [lines, setLines] = useState<ReviewLine[]>([])
@@ -84,11 +87,13 @@ export default function ReceiptImportSection({ onImported }: { onImported?: (not
 
   const loadReferenceData = useCallback(async () => {
     if (!supabase) return
-    const [ingredientsResult, aliasesResult, pantryResult] = await Promise.all([
+    const [ingredientsResult, aliasesResult, pantryResult, available] = await Promise.all([
       supabase.from('ingredients').select('id,name,category,default_unit').order('name'),
       supabase.from('receipt_aliases').select('normalized_name,ingredient_id,ingredient:ingredients(id,name,category,default_unit)'),
       supabase.from('pantry_items').select('ingredient_id,quantity,unit,status'),
+      loadAvailableFoods(),
     ])
+    setFoods(available)
     if (ingredientsResult.error || aliasesResult.error || pantryResult.error) {
       setError(friendlyError(ingredientsResult.error ?? aliasesResult.error ?? pantryResult.error, 'No se pudo preparar la importación.'))
       return
@@ -244,11 +249,13 @@ export default function ReceiptImportSection({ onImported }: { onImported?: (not
 
   function updateTranslatedName(line: ReviewLine, value: string) {
     const ingredient = ingredientsByNormalized.get(normalizeReceiptName(value))
+    // Si no es tuyo pero está en la lista común, se creará con su categoría y unidad.
+    const food = ingredient ? undefined : findFoodByName(foods, value)
     updateLine(line.id, {
       translatedName: value,
       ingredientId: ingredient?.id ?? '',
-      category: ingredient?.category ?? line.category,
-      unit: ingredient?.default_unit ?? line.unit,
+      category: ingredient?.category ?? food?.category ?? line.category,
+      unit: ingredient?.default_unit ?? food?.default_unit ?? line.unit,
       matchedByAlias: false,
     })
   }
@@ -514,7 +521,7 @@ export default function ReceiptImportSection({ onImported }: { onImported?: (not
       </details>}
     </section>
 
-    <datalist id="receipt-ingredients">{ingredients.map((ingredient) => <option key={ingredient.id} value={ingredient.name} />)}</datalist>
+    <datalist id="receipt-ingredients">{ingredients.map((ingredient) => <option key={ingredient.id} value={ingredient.name} />)}{foods.map((food) => <option key={`lista-${food.id}`} value={food.name} />)}</datalist>
 
     <section className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
       {isWide && <div className="grid grid-cols-[20px_minmax(0,1fr)_minmax(0,1.2fr)_170px_80px_110px_96px_72px] gap-2 border-b border-neutral-100 bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
