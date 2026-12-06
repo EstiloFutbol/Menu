@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.21 — 2026-12-06
+
+- La lista común de alimentos casi está completa: llegan la **despensa** (67 alimentos: arroz, pasta, legumbres, aceites, conservas, caldos, frutos secos, dulces…) y las **salsas y condimentos** (27, con las especias más usadas), con sus calorías y nutrientes.
+- Las especias se apuntan por cucharaditas, y la app sabe cuánto pesa cada una para poder calcular.
+
 ## 0.6.20 — 2026-12-06
 
 - La lista común de alimentos sigue creciendo: llegan los **lácteos y huevos** (29 alimentos) y la **panadería** (16, incluidas masas como la de pizza o la de hojaldre), con sus calorías y nutrientes.

@@ -115,6 +115,7 @@ Cada fase va en una o varias PR, con su versión 0.6.x y su entrada en el CHANGE
 - ✅ Primer bloque: fruta y verdura, 96 alimentos (0.6.18).
 - ✅ Segundo bloque: carne (43) y pescado y marisco (34) (0.6.19).
 - ✅ Tercer bloque: lácteos y huevos (29) y panadería (16) (0.6.20).
+- ✅ Cuarto bloque: despensa (67) y salsas y condimentos (27) (0.6.21).
 - La lista se escribe **por bloques de categorías, una PR por bloque**: frutas y verduras; carnes y pescados; lácteos y huevos; legumbres, cereales y pasta; despensa seca y conservas; bebidas; etc.
   - En cada PR el propietario ve el bloque como una tabla legible (nombre, sinónimos, unidad, pesos y nutrientes) y pide cambios antes de mergear.
   - Los nutrientes son valores orientativos del alimento tal como se suele comprar (crudo, salvo que el nombre diga otra cosa, como «Garbanzos cocidos»).
