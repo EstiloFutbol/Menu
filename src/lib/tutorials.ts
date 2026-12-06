@@ -99,7 +99,6 @@ export const TUTORIALS = {
     title: 'Despensa: productos', section: 'despensa', tab: 'products', mode: 'completo',
     steps: [
       { target: 'productos-nuevo', title: 'Tu catálogo', text: 'Todos los productos que usas. Crea uno nuevo con su categoría y su unidad habitual.' },
-      { target: 'productos-basicos', title: 'Productos básicos', text: 'Añade de una vez los productos más comunes (sin repetir los que ya tienes).' },
       { target: 'productos-buscar', title: 'Busca', text: 'Por nombre, categoría o unidad.' },
       { target: 'productos-lista', title: 'Ordena tu catálogo', text: 'Lápiz para editar. Si tienes dos iguales, fusiónalos: todo pasa a uno. Solo se pueden borrar los que no se han usado nunca.', optional: true },
     ],

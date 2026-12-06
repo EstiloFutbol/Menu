@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.22 — 2026-12-06
+
+- **La lista común de alimentos está completa**: llegan los **congelados** (12) y las **bebidas** (22). En total, 346 alimentos con sus calorías y nutrientes, que salen al buscar en el menú, las recetas, la despensa, la compra y los tickets.
+- Se quita el botón «Añadir productos básicos» de Despensa → Productos: ya no hace falta, porque todo sale al buscar. Las cuentas nuevas siguen empezando con los productos básicos.
+
 ## 0.6.21 — 2026-12-06
 
 - La lista común de alimentos casi está completa: llegan la **despensa** (67 alimentos: arroz, pasta, legumbres, aceites, conservas, caldos, frutos secos, dulces…) y las **salsas y condimentos** (27, con las especias más usadas), con sus calorías y nutrientes.
