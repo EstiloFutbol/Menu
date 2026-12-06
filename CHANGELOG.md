@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.19 — 2026-12-06
+
+- La lista común de alimentos crece: llegan la **carne** (43 alimentos, incluidos los embutidos) y el **pescado y marisco** (34, incluidas las latas más habituales), con sus calorías y nutrientes.
+- También se encuentran por otros nombres: «jamón york» encuentra «Jamón cocido» y «pez espada», «Emperador».
+
 ## 0.6.18 — 2026-12-06
 
 - Llega la **lista común de alimentos**: al buscar un producto en el menú, las recetas, la despensa, la lista de la compra o los tickets, además de tus productos salen alimentos que aún no tienes, listos para usar. De momento está la fruta y la verdura (96 alimentos); el resto de categorías irá llegando.

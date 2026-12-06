@@ -27,12 +27,18 @@ do $$ begin
       select f.id, public.normalize_receipt_name(n) as k from public.foods f, unnest(f.synonyms || f.name) n
     ) t group by k having count(distinct id) > 1
   ) then raise exception 'hay sinónimos repetidos entre alimentos'; end if;
-  -- Todos los productos básicos de fruta y verdura están en la lista con el mismo nombre.
+  -- Los productos básicos de las categorías que ya están en la lista están con el mismo
+  -- nombre, la misma categoría y la misma unidad.
   if exists (
     select 1 from public.basic_ingredient_catalog() b
-    where b.category = 'Fruta y verdura'
-      and not exists (select 1 from public.foods f where f.name = b.name)
-  ) then raise exception 'falta algún producto básico de fruta y verdura en la lista'; end if;
+    where b.category in (select category from public.foods)
+      and not exists (select 1 from public.foods f where f.name = b.name and f.category = b.category and f.default_unit = b.default_unit)
+  ) then raise exception 'falta algún producto básico en la lista: %', (
+    select string_agg(b.name, ', ') from public.basic_ingredient_catalog() b
+    where b.category in (select category from public.foods)
+      and not exists (select 1 from public.foods f where f.name = b.name and f.category = b.category and f.default_unit = b.default_unit));
+  end if;
+  if (select count(distinct category) from public.foods) < 3 then raise exception 'faltan categorías en la lista'; end if;
 end $$;
 
 set role authenticated;
