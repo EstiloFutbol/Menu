@@ -1,6 +1,6 @@
 # Plan: catálogo de alimentos común y personalizable por hogar
 
-Estado: **aprobado en lo principal** (6/12), pendiente de que el propietario mergee este documento. No hay nada programado.
+Estado: **aprobado** (6/12). **Fase 1 en marcha**: la estructura y el primer bloque de la lista (fruta y verdura) van en la 0.6.18.
 
 Es la primera de las mejoras que pidió el propietario el 6/12 para parecerse a las apps de recetas que le gustan:
 1. **Catálogo de alimentos con calorías y nutrientes** (este plan).
@@ -33,7 +33,7 @@ foods                      lista común (la mantenemos nosotros)
 ingredients                productos del hogar: los que usa o ha cambiado
   │                        + los que ha creado él (sin food_id)
   ▼
-household_products         vista: lo que ve cada hogar al buscar
+available_foods            vista: lo que el hogar aún puede añadir de la lista
 ```
 
 ### 1. `foods`: la lista común
@@ -57,18 +57,16 @@ Esta tabla ya existe y guarda los productos de cada hogar. Se amplía así:
   - Botón **«Volver al original»**: vacía los cambios y vuelve a lo de la lista.
 - **Productos propios**: sin `food_id`, con todos sus datos puestos por el hogar. Es lo que ahora se llama «Crear producto».
 - **Ocultar**: un hogar puede ocultar un alimento de la lista que no usa, para que no le salga al buscar.
-- La fila del hogar **solo se crea cuando hace falta**: al usar el alimento por primera vez (en una receta, el menú, la despensa o la compra), al cambiarlo o al ocultarlo. Un hogar nuevo empieza sin ninguna fila y ve igualmente toda la lista.
+- La fila del hogar **solo se crea cuando hace falta**: al elegir el alimento por primera vez (en una receta, el menú, la despensa o la compra), al cambiarlo o al ocultarlo.
+- Los **123 productos básicos** que la app copia a cada hogar nuevo desde noviembre siguen copiándose mientras la lista no esté completa. En los hogares nuevos quedan enlazados solos a la lista; en los que ya existían, no (se enlazan a mano en la fase 2). Cuando la lista cubra todas las categorías, se dejará de copiarlos.
 - Sigue con RLS por hogar, como ahora.
 
-### 3. `household_products`: lo que ve cada hogar
+### 3. Lo que ve cada hogar al buscar
 
-- Una vista que junta la lista común con los productos del hogar:
-  - los alimentos de la lista que el hogar aún no ha usado, tal cual;
-  - los productos del hogar, con sus cambios encima de la lista;
-  - sus productos propios;
-  - sin los ocultos.
-- El buscador de toda la app (recetas, menú, despensa, compra) busca aquí.
-- Al elegir un alimento que el hogar aún no tenía, una función SQL crea su fila en `ingredients` ya enlazada. Si dos personas del hogar lo eligen a la vez, se crea una sola.
+- Los buscadores de la app (menú, recetas, despensa, compra y tickets) enseñan **los productos del hogar, como siempre, y después los alimentos de la lista que el hogar aún no tiene** (vista `available_foods`). Si el hogar ya tiene un producto con el mismo nombre, sale el suyo y no el de la lista.
+- Al elegir un alimento de la lista, la función `use_food` crea su fila en `ingredients` ya enlazada. Si dos personas del hogar lo eligen a la vez, se crea una sola.
+- Las pantallas que crean productos escribiendo el nombre (recetas, compra, tickets…) no cambian: **al crear un producto cuyo nombre o sinónimo es el de un alimento de la lista, queda enlazado solo** (con la categoría de la lista si no se eligió otra). Esto vale solo para productos nuevos; los que ya existían no se tocan.
+- Para las calorías (fase 3) habrá además una vista con los valores de cada producto: los cambios del hogar o, si no hay, los de la lista.
 
 ### Por qué así
 
@@ -113,11 +111,12 @@ Cada fase va en una o varias PR, con su versión 0.6.x y su entrada en el CHANGE
 
 ### Fase 1: la lista y el buscador
 
-- Migración con `foods`, las columnas nuevas de `ingredients`, la vista `household_products` y la función para empezar a usar un alimento.
+- ✅ Migración con `foods`, las columnas nuevas de `ingredients`, la vista `available_foods`, la función `use_food` y el enlace automático de los productos nuevos (0.6.18).
+- ✅ Primer bloque: fruta y verdura, 96 alimentos (0.6.18).
 - La lista se escribe **por bloques de categorías, una PR por bloque**: frutas y verduras; carnes y pescados; lácteos y huevos; legumbres, cereales y pasta; despensa seca y conservas; bebidas; etc.
   - En cada PR el propietario ve el bloque como una tabla legible (nombre, sinónimos, unidad, pesos y nutrientes) y pide cambios antes de mergear.
   - Los nutrientes son valores orientativos del alimento tal como se suele comprar (crudo, salvo que el nombre diga otra cosa, como «Garbanzos cocidos»).
-- El buscador de toda la app pasa a buscar en `household_products`, con sinónimos.
+- ✅ Los buscadores de la app ofrecen también la lista común, con sinónimos (0.6.18).
 - «Crear producto» se mantiene para los productos propios del hogar.
 - Tests:
   - SQL: la lista no se puede cambiar desde la app; los cambios de un hogar no se ven en otro; crear la fila del hogar dos veces a la vez deja una sola; nada se borra;
@@ -139,6 +138,11 @@ Cada fase va en una o varias PR, con su versión 0.6.x y su entrada en el CHANGE
 
 ### Fase 4: «Fusionar productos»
 
+**Ya existe** desde noviembre (Despensa → Productos → Fusionar, función `merge_ingredients`): mueve recetas, menú, despensa, compras, consumos y traducciones de tickets al producto que se queda y suma cantidades. Lo que falta:
+- que el producto que se queda herede el enlace a la lista si solo lo tenía el que desaparece;
+- revisar el aviso previo para que diga, como abajo, qué va a pasar.
+
+Lo que se pidió en su momento, como referencia:
 - Opción en Despensa → Productos: eliges **el producto que se queda** y **el que desaparece**.
 - Antes de confirmar se enseña qué va a pasar, en lenguaje sencillo:
   - «Las 3 recetas, 2 comidas del menú y 5 compras que usan "Leche" pasarán a usar "Leche entera"»;

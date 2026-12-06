@@ -9,6 +9,7 @@
 #  4. En una base de datos vacía con todas las migraciones, prueba a compartir el
 #     hogar: invitar, unirse, cambiar, salir (con y sin copia) y quitar a alguien.
 #  5. En otra base de datos vacía, prueba el registro de errores, enviar comentarios y borrar la cuenta (sola y con hogar compartido).
+#  6. En otra base de datos vacía, prueba la lista común de alimentos (catálogo).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PG_BIN="${PG_BIN:-/usr/lib/postgresql/16/bin}"
@@ -23,8 +24,10 @@ PSQL=(psql -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q)
 "${PSQL[@]}" -c 'create database menu'
 "${PSQL[@]}" -c 'create database menu_vacia'
 "${PSQL[@]}" -c 'create database menu_borrar'
+"${PSQL[@]}" -c 'create database menu_catalogo'
 EMPTY=("${PSQL[@]}" -d menu_vacia)
 DELETE=("${PSQL[@]}" -d menu_borrar)
+CATALOG=("${PSQL[@]}" -d menu_catalogo)
 PSQL+=(-d menu)
 "${PSQL[@]}" -f supabase/tests/stub-auth.sql
 HOGAR=20261125000300_households.sql
@@ -56,3 +59,8 @@ done
 "${DELETE[@]}" -At -f supabase/tests/app-errors.sql 2>&1 | grep -v '^SET$\|^RESET$\|^DO$\|^GRANT$\|^CREATE\|^ALTER\|^INSERT\|^UPDATE\|^DELETE\|^$\|^log_app_error$\|^-*$\|^ *$\|^([0-9]* rows\?)$'
 "${DELETE[@]}" -At -f supabase/tests/feedback.sql 2>&1 | grep -v '^SET$\|^RESET$\|^DO$\|^GRANT$\|^CREATE\|^ALTER\|^INSERT\|^UPDATE\|^DELETE\|^$'
 "${DELETE[@]}" -At -f supabase/tests/delete-account.sql 2>&1 | grep -v '^SET$\|^RESET$\|^DO$\|^GRANT$\|^CREATE\|^ALTER\|^INSERT\|^UPDATE\|^$'
+"${CATALOG[@]}" -f supabase/tests/stub-auth.sql
+for migration in supabase/migrations/*.sql; do
+  "${CATALOG[@]}" -f "$migration" >/dev/null
+done
+"${CATALOG[@]}" -At -f supabase/tests/catalog.sql 2>&1 | grep -v '^SET$\|^RESET$\|^DO$\|^GRANT$\|^ALTER\|^INSERT\|^UPDATE\|^$'
