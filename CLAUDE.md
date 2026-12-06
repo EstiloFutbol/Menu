@@ -11,7 +11,7 @@ Aplicación personal para planificar el menú semanal, gestionar recetas, la com
 - Instalar: `npm ci`
 - Comprobar antes de terminar: `npm test` y `npm run build`
 - Si cambias migraciones o funciones SQL: `npm run test:db` (necesita PostgreSQL 16 local; amplía `supabase/tests/` con lo nuevo)
-- Ramas: las PRs van a `desarrollo`; `main` se publica de madrugada (copia, ensayo y migraciones automáticas). Las migraciones deben poder aplicarse sobre los datos de verdad sin borrar filas, porque si no la publicación se para.
+- Ramas: las PRs van a `desarrollo`; al mergear en `main` se publica en el momento (copia, ensayo y migraciones automáticas, desde el centro de mando). Las migraciones deben poder aplicarse sobre los datos de verdad sin borrar filas, porque si no la publicación se para.
 
 ## Normas del proyecto
 - Credenciales solo en `.env.local` (ver `.env.example`); en el navegador solo la publishable key.
