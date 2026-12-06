@@ -1,0 +1,32 @@
+name: Pedir la publicación
+
+# Al mergear en main, pide al centro de mando (repo privado) que publique la app:
+# copia de seguridad, ensayo de las migraciones nuevas sobre una copia de los datos de
+# verdad, migraciones y publicación. Así no depende de las tareas programadas de GitHub,
+# que no son fiables (las del 5/12 y el 6/12 llegaron tarde o no llegaron).
+# Necesita el secreto CENTRO_MANDO_TOKEN (ver docs/menu-publicacion.md del centro de mando).
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: pedir-publicacion
+  cancel-in-progress: false
+
+jobs:
+  pedir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lanzar la publicación en el centro de mando
+        env:
+          GH_TOKEN: ${{ secrets.CENTRO_MANDO_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Falta el secreto CENTRO_MANDO_TOKEN: no se ha pedido la publicación. Lánzala a mano en el centro de mando (Actions → «Menu · publicación nocturna» → publicar)."
+            exit 1
+          fi
+          gh workflow run menu-publicar.yml -R EstiloFutbol/centro-de-mando --ref claude/main -f accion=publicar
+          echo "::notice::Publicación pedida. Se sigue en el centro de mando: Actions → «Menu · publicación nocturna»."
