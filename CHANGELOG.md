@@ -6,6 +6,11 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.20 — 2026-12-06
+
+- La lista común de alimentos sigue creciendo: llegan los **lácteos y huevos** (29 alimentos) y la **panadería** (16, incluidas masas como la de pizza o la de hojaldre), con sus calorías y nutrientes.
+- La leche, la nata y otros líquidos llevan sus valores por 100 ml, como en sus etiquetas.
+
 ## 0.6.19 — 2026-12-06
 
 - La lista común de alimentos crece: llegan la **carne** (43 alimentos, incluidos los embutidos) y el **pescado y marisco** (34, incluidas las latas más habituales), con sus calorías y nutrientes.
