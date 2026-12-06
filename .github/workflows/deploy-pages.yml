@@ -1,8 +1,8 @@
 name: Test, build and deploy
 
 # Las PRs y los pushes a desarrollo y a main pasan los tests y el build.
-# Publicar la app SOLO se hace a mano (Run workflow en main) o desde la publicación nocturna
-# del centro de mando (4:00, después de la copia y de las migraciones). Mergear en main ya no publica.
+# Publicar la app SOLO se hace a mano (Run workflow en main) o desde la publicación del centro de
+# mando, después de la copia y de las migraciones. Al mergear en main, pedir-publicacion.yml se la pide.
 on:
   pull_request:
     branches: [main, desarrollo]

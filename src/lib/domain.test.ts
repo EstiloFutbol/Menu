@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, aggregateNeeds, compareNeedWithPantry, convertCompatibleQuantity, formatBaseQuantity, localDateString, pendingPlannedLines, shouldShowPantryItem, startOfWeek, weekdayIndex, weekdayNames } from './domain'
+import { addDays, aggregateNeeds, formatPantryAmount, pantryStockText, compareNeedWithPantry, convertCompatibleQuantity, formatBaseQuantity, localDateString, pendingPlannedLines, shouldShowPantryItem, startOfWeek, weekdayIndex, weekdayNames } from './domain'
 
 describe('convertCompatibleQuantity', () => {
   it('converts mass and volume units', () => {
@@ -120,6 +120,17 @@ describe('pendingPlannedLines', () => {
       { ingredientId: 'yogur', quantity: 1, unit: 'unidad' },
     ])
   })
+
+  it('con la fecha de hoy, solo cuenta lo planificado a partir de mañana', () => {
+    const product = (id: string) => [{ id, ingredient_id: id, quantity: 1, unit: 'unidad' as const }]
+    const entries = [
+      { planned_date: '2026-12-04', menu_entry_products: product('ayer') },
+      { planned_date: '2026-12-05', menu_entry_products: product('hoy') },
+      { planned_date: '2026-12-06', menu_entry_products: product('manana') },
+    ]
+    expect(pendingPlannedLines(entries, '2026-12-05').map((line) => line.ingredientId)).toEqual(['manana'])
+    expect(pendingPlannedLines(entries).map((line) => line.ingredientId)).toEqual(['ayer', 'hoy', 'manana'])
+  })
 })
 
 describe('formatBaseQuantity', () => {
@@ -127,5 +138,27 @@ describe('formatBaseQuantity', () => {
     expect(formatBaseQuantity(1500, 'g')).toBe('1,5 kg')
     expect(formatBaseQuantity(250, 'ml')).toBe('250 ml')
     expect(formatBaseQuantity(3, 'unidad')).toBe('3 unidad')
+  })
+})
+
+describe('despensa al planificar el menú', () => {
+  it('dice cuánto hay, con plural en las unidades que se cuentan', () => {
+    expect(pantryStockText({ quantity: 500, unit: 'g', status: null }, 'hint')).toBe('tienes 500 g')
+    expect(pantryStockText({ quantity: 1.5, unit: 'kg', status: null }, 'line')).toBe('En tu despensa: 1,5 kg.')
+    expect(pantryStockText({ quantity: 6, unit: 'unidad', status: null }, 'hint')).toBe('tienes 6 unidades')
+    expect(pantryStockText({ quantity: 1, unit: 'unidad', status: null }, 'hint')).toBe('tienes 1 unidad')
+    expect(formatPantryAmount(2, 'lata')).toBe('2 latas')
+    expect(formatPantryAmount(2, 'l')).toBe('2 l')
+  })
+  it('usa el estado cuando no hay cantidad', () => {
+    expect(pantryStockText({ quantity: null, unit: null, status: 'queda_poco' }, 'hint')).toBe('queda poco')
+    expect(pantryStockText({ quantity: null, unit: null, status: 'tengo' }, 'line')).toBe('En tu despensa: sí, sin cantidad apuntada.')
+  })
+  it('avisa de que irá a la compra si no hay', () => {
+    for (const row of [undefined, { quantity: 0, unit: 'g' as const, status: null }, { quantity: null, unit: null, status: 'no_tengo' as const }]) {
+      expect(pantryStockText(row, 'line')).toBe('No está en tu despensa: irá a la lista de la compra.')
+      expect(pantryStockText(row, 'hint')).toBe('')
+      expect(pantryStockText(row, 'line', false)).toBe('No está en tu despensa.')
+    }
   })
 })

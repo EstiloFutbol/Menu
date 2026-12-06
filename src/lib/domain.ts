@@ -19,6 +19,25 @@ export function shouldShowPantryItem(item: PantryVisibilityItem) {
   return item.status !== 'no_tengo'
 }
 
+// Cuánto hay de un producto en la despensa, para verlo al planificar el menú.
+// 'hint' es para la lista de productos («tienes 500 g») y 'line' para debajo del producto elegido.
+export type PantryStockRow = PantryVisibilityItem & { unit: MeasurementUnit | null }
+const countUnits: MeasurementUnit[] = ['unidad', 'cucharada', 'cucharadita', 'taza', 'lata', 'paquete']
+
+export function formatPantryAmount(quantity: number, unit: MeasurementUnit | null) {
+  if (!unit) return formatQuantity(quantity)
+  const word = quantity !== 1 && countUnits.includes(unit) ? (unit === 'unidad' ? 'unidades' : `${unit}s`) : unit
+  return `${formatQuantity(quantity)} ${word}`
+}
+
+// toShopping: si lo que falte irá a la lista de la compra (solo lo planificado a partir de mañana).
+export function pantryStockText(row: PantryStockRow | undefined, kind: 'hint' | 'line', toShopping = true): string {
+  if (!row || !shouldShowPantryItem(row)) return kind === 'hint' ? '' : toShopping ? 'No está en tu despensa: irá a la lista de la compra.' : 'No está en tu despensa.'
+  if (row.quantity !== null) return kind === 'hint' ? `tienes ${formatPantryAmount(row.quantity, row.unit)}` : `En tu despensa: ${formatPantryAmount(row.quantity, row.unit)}.`
+  if (row.status === 'queda_poco') return kind === 'hint' ? 'queda poco' : 'En tu despensa: queda poco.'
+  return kind === 'hint' ? 'tienes' : 'En tu despensa: sí, sin cantidad apuntada.'
+}
+
 export type WeekStart = 0 | 1
 
 // weekStartsOn: 1 = lunes (por defecto), 0 = domingo.
@@ -98,6 +117,7 @@ export function compareNeedWithPantry(need: AggregatedNeed, pantry: PantryStock 
 }
 
 export type PlanEntryForNeeds = {
+  planned_date?: string
   is_eating_out?: boolean
   menu_entry_recipes?: Array<{
     id: string
@@ -110,10 +130,13 @@ export type PlanEntryForNeeds = {
 
 // Lo que el menú aún necesita: ingredientes de recetas (escalados por raciones) y productos directos.
 // Lo ya consumido se omite porque al completarlo ya se descontó de la despensa.
-export function pendingPlannedLines(entries: PlanEntryForNeeds[]): PlannedLine[] {
+// Con `today` (AAAA-MM-DD), solo cuenta lo planificado a partir de mañana: lo de hoy y días
+// pasados no va a la lista de la compra (se está apuntando lo que se come, no planificando).
+export function pendingPlannedLines(entries: PlanEntryForNeeds[], today?: string): PlannedLine[] {
   const lines: PlannedLine[] = []
   for (const entry of entries) {
     if (entry.is_eating_out) continue
+    if (today && entry.planned_date && entry.planned_date <= today) continue
     const consumedRecipeRows = new Set(entry.consumption_logs?.map((log) => log.menu_entry_recipe_id).filter(Boolean))
     const consumedProductRows = new Set(entry.consumption_logs?.map((log) => log.menu_entry_product_id).filter(Boolean))
 

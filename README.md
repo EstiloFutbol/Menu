@@ -384,7 +384,7 @@ Dependabot propone cada semana actualizaciones de npm y cada mes actualizaciones
 
 Los cambios se desarrollan en ramas de trabajo y se integran en **`desarrollo`** mediante pull request; ahí pasan los tests y el build. Para sacar versión, una PR `desarrollo → main`.
 
-**Mergear en `main` no publica.** La app se publica cada noche a las 4:00 (hora de España) desde el centro de mando, que es privado. Primero hace una copia cifrada de la base de datos, después ensaya las migraciones nuevas sobre una copia de los datos de verdad, luego las aplica y por último publica. Para un arreglo urgente sin migraciones: Actions → «Test, build and deploy» → Run workflow en `main`. Las migraciones ya no se ejecutan a mano en el SQL Editor.
+**Mergear en `main` publica**, pero no directamente: `pedir-publicacion.yml` pide la publicación al centro de mando, que es privado (secreto `CENTRO_MANDO_TOKEN`). Allí primero se hace una copia cifrada de la base de datos, después ensaya las migraciones nuevas sobre una copia de los datos de verdad, luego las aplica y por último publica. Si falla la petición, se puede lanzar a mano en el centro de mando. Para un arreglo urgente sin migraciones: Actions → «Test, build and deploy» → Run workflow en `main`. Las migraciones ya no se ejecutan a mano en el SQL Editor.
 
 ## Licencia
 
