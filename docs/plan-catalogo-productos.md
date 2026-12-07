@@ -135,6 +135,7 @@ Cada fase va en una o varias PR, con su versión 0.6.x y su entrada en el CHANGE
   - los que no tengan equivalente se dejan como propios.
   - ✅ Hecho en la 0.6.24, como se decidió el 7/12: un aviso arriba de Despensa → Productos («Tienes N productos sin enlazar · Revisar») abre la lista, con «Enlazar», «Elegir otro» y «Dejar como propio» en cada uno.
   - Lo que se deja como propio no vuelve a salir: se apunta en `ingredients.food_link_dismissed_at` (migración `20261207000100`, que solo añade la columna). Quitar el enlace desde la ficha cuenta igual.
+  - Solo salen los productos que tienen sugerencia (decidido el 7/12, 0.6.26): los que no se parecen a nada de la lista son productos distintos y revisarlos sería una tarea innecesaria. Si más adelante se añade a la lista un alimento que se les parece, saldrán.
   - La sugerencia (`suggestFood`) es el alimento que se llama igual o, si no, el nombre de la lista más largo que está entero dentro del nombre del producto, sin importar plurales. Solo se proponen alimentos que el hogar no tiene ya enlazados.
 - ✅ **Ficha del producto** (0.6.23): es el «Editar» de siempre (el lápiz), ampliado. Decidido el 7/12:
   - enlace con la lista común (elegir, cambiar o «Quitar enlace», que conserva los valores como propios);

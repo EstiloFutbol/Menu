@@ -115,17 +115,17 @@ export default function ProductCatalogSection() {
   const formFood = form.foodId ? foodsById.get(form.foodId) ?? null : null
   const formValues = inputsToFacts(form)
   const changedKeys = changedFromList(formValues, formFood?.facts ?? null)
-  // «Enlazar tus productos»: los productos sin enlazar que nadie ha dejado como propios,
-  // con una sugerencia que hay que confirmar. Si la lista no se pudo cargar, no se ofrece.
+  // «Enlazar tus productos»: los productos sin enlazar que nadie ha dejado como propios
+  // y que tienen una sugerencia, que hay que confirmar. Los que no se parecen a nada de
+  // la lista no salen (son productos distintos: no hay nada que revisar). Si la lista no
+  // se pudo cargar, no se ofrece.
   const linkableFoods = useMemo(() => foods.filter((food) => !linkedProductByFood.has(food.id)), [foods, linkedProductByFood])
-  const pendingLinks = useMemo(() => foods.length
-    ? ingredients.filter((item) => !item.food_id && !item.food_link_dismissed_at)
-    : [], [foods.length, ingredients])
-  const reviewRows = useMemo(() => pendingLinks
-    .map((product) => ({ product, suggestion: suggestFood(linkableFoods, product.name) }))
-    // Primero los que tienen sugerencia.
-    .sort((a, b) => Number(!a.suggestion) - Number(!b.suggestion) || a.product.name.localeCompare(b.product.name, 'es')),
-  [pendingLinks, linkableFoods])
+  const reviewRows = useMemo(() => ingredients
+    .filter((item) => !item.food_id && !item.food_link_dismissed_at)
+    .flatMap((product) => {
+      const suggestion = suggestFood(linkableFoods, product.name)
+      return suggestion ? [{ product, suggestion }] : []
+    }), [ingredients, linkableFoods])
   const linkableOptions = useMemo<SearchOption[]>(() => linkableFoods.map((food) => ({ value: food.id, label: food.name, hint: food.category, keywords: foodKeywords(food) })), [linkableFoods])
 
   const foodOptions = useMemo<SearchOption[]>(() => foods.map((food) => {
@@ -470,10 +470,10 @@ export default function ProductCatalogSection() {
       </div>
     </div>
 
-    {!loading && pendingLinks.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+    {!loading && reviewRows.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
       <p className="min-w-0 flex-1 text-sm text-amber-900">
         <Link2 size={15} className="mr-1.5 inline align-[-3px]" />
-        Tienes <strong>{pendingLinks.length === 1 ? '1 producto' : `${pendingLinks.length} productos`} sin enlazar</strong> con la lista común. Enlazados tienen calorías y nutrientes.
+        Tienes <strong>{reviewRows.length === 1 ? '1 producto que se parece' : `${reviewRows.length} productos que se parecen`}</strong> a alimentos de la lista común. Enlazados tienen calorías y nutrientes.
       </p>
       <button type="button" onClick={() => { setReviewing(true); setReviewPicking(null); setReviewError(null) }} className="shrink-0 rounded-2xl bg-marca px-4 py-2 font-medium text-white"><span className="text-sm">Revisar</span></button>
     </div>}
@@ -510,7 +510,7 @@ export default function ProductCatalogSection() {
         {reviewError && <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{reviewError}</p>}
         {reviewRows.length === 0
           ? <div className="mt-5 rounded-2xl bg-emerald-50 px-4 py-4 text-sm text-emerald-800">
-              <Check size={16} className="mr-1.5 inline align-[-3px]" /> Ya has revisado todos tus productos.
+              <Check size={16} className="mr-1.5 inline align-[-3px]" /> No quedan productos por revisar.
             </div>
           : <div className="mt-4 divide-y divide-neutral-100 rounded-2xl border border-neutral-200">
               {reviewRows.map(({ product, suggestion }) => {
@@ -530,13 +530,13 @@ export default function ProductCatalogSection() {
                           searchPlaceholder="Buscar en la lista común"
                         />
                       </div>
-                    : <p className="mt-1 text-xs text-neutral-500">{suggestion ? <>Sugerencia: <strong className="text-neutral-800">{suggestion.name}</strong></> : 'Sin sugerencia en la lista.'}</p>}
+                    : <p className="mt-1 text-xs text-neutral-500">Sugerencia: <strong className="text-neutral-800">{suggestion.name}</strong></p>}
                   <div className="mt-2 flex flex-wrap gap-2">
                     {chosen && <button type="button" disabled={busy} onClick={() => void linkProduct(product, chosen.id)} className="rounded-xl bg-marca px-3 py-1.5 font-medium text-white disabled:opacity-50">
                       <span className="text-xs">Enlazar con «{chosen.name}»</span>
                     </button>}
                     {!picking && <button type="button" disabled={busy} onClick={() => setReviewPicking({ productId: product.id, foodId: '' })} className="rounded-xl border border-neutral-200 px-3 py-1.5 font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
-                      <span className="text-xs">{suggestion ? 'Elegir otro' : 'Elegir'}</span>
+                      <span className="text-xs">Elegir otro</span>
                     </button>}
                     {picking && <button type="button" disabled={busy} onClick={() => setReviewPicking(null)} className="rounded-xl border border-neutral-200 px-3 py-1.5 font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
                       <span className="text-xs">Cancelar</span>
