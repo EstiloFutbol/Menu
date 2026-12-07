@@ -1,4 +1,5 @@
 import type { MeasurementUnit } from './domain'
+import { factKeys, pickFacts, type ProductFacts } from './nutrition'
 import { normalizeSearch } from './search'
 import { supabase } from './supabase'
 
@@ -56,6 +57,24 @@ export async function loadAvailableFoods(): Promise<CatalogFood[]> {
   const { data, error } = await supabase.from('available_foods').select('id,code,name,category,synonyms,default_unit').order('name')
   if (error) return []
   return (data ?? []) as CatalogFood[]
+}
+
+// Toda la lista (sin los retirados), con nutrientes y pesos, para la ficha de los
+// productos. Si algo falla, la ficha funciona sin la lista.
+export type ListFood = CatalogFood & { facts: ProductFacts }
+
+export async function loadAllFoods(): Promise<ListFood[]> {
+  if (!supabase) return []
+  const { data, error } = await supabase
+    .from('foods')
+    .select(`id,code,name,category,synonyms,default_unit,nutrition_basis,${factKeys.join(',')}`)
+    .is('retired_at', null)
+    .order('name')
+  if (error) return []
+  return ((data ?? []) as unknown as Array<CatalogFood & Record<string, unknown>>).map((row) => ({
+    id: row.id, code: row.code, name: row.name, category: row.category, synonyms: row.synonyms ?? [], default_unit: row.default_unit,
+    facts: pickFacts(row),
+  }))
 }
 
 // Empieza a usar un alimento de la lista: devuelve el producto del hogar (nuevo o el

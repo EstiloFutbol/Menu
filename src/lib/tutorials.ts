@@ -100,7 +100,7 @@ export const TUTORIALS = {
     steps: [
       { target: 'productos-nuevo', title: 'Tu catálogo', text: 'Todos los productos que usas. Crea uno nuevo con su categoría y su unidad habitual.' },
       { target: 'productos-buscar', title: 'Busca', text: 'Por nombre, categoría o unidad.' },
-      { target: 'productos-lista', title: 'Ordena tu catálogo', text: 'Lápiz para editar. Si tienes dos iguales, fusiónalos: todo pasa a uno. Solo se pueden borrar los que no se han usado nunca.', optional: true },
+      { target: 'productos-lista', title: 'Ordena tu catálogo', text: 'Con el lápiz ves su ficha: nutrientes, pesos y enlace con la lista común de alimentos. Si tienes dos iguales, fusiónalos: todo pasa a uno. Solo se pueden borrar los que no se han usado nunca.', optional: true },
     ],
   },
   'ajustes-cuenta': {
