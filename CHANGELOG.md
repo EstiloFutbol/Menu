@@ -6,6 +6,13 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.25 — 2026-12-07
+
+- **Calorías en las recetas**: cada receta dice sus calorías, proteínas, hidratos y grasas **por ración**, calculadas con sus ingredientes. Con «Ver más» ves la tabla completa (también de toda la receta) y qué ingredientes no se han podido contar y por qué (por ejemplo, «falta el peso de 1 unidad de Pan de molde»).
+- Si una receta tiene los valores **escritos a mano**, mandan esos. Al editarla ves también el cálculo y, con **«Usar el cálculo»**, pasa a calcularse sola.
+- **Calorías del día en el menú**: debajo de cada día sale el total aproximado **por persona** (una ración de cada receta y la parte de cada uno de los productos sueltos). Al pulsarlo ves lo de cada comida y los principales nutrientes. En el ordenador sale en una fila «Por persona». Las comidas fuera no se cuentan.
+- Arreglado: algunos botones pequeños de la ficha del producto y de «Enlazar tus productos» salían con letra grande.
+
 ## 0.6.24 — 2026-12-07
 
 - Tus productos de antes de la lista común que **se llaman exactamente igual** que un alimento de la lista (por ejemplo, «Tomate» o «Lentejas») **quedan enlazados solos**, con sus calorías y nutrientes. No cambia nada más: ni el nombre, ni la categoría, ni la unidad.

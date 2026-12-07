@@ -142,10 +142,12 @@ Cada fase va en una o varias PR, con su versión 0.6.x y su entrada en el CHANGE
   - en los productos propios los nutrientes se escriben a mano (de la etiqueta).
 - ~~Ocultar alimentos de la lista que no usas~~: descartado (7/12).
 
-### Fase 3: calorías en recetas y en el menú
+### Fase 3: calorías en recetas y en el menú ✅ (0.6.25)
 
-- En cada receta: total y por ración, con los avisos de lo que falte.
-- En el menú: total de cada día por persona.
+- En cada receta: total y por ración, con los avisos de lo que falte. Decidido el 7/12: en la tarjeta, calorías, proteínas, hidratos y grasas por ración, con «Ver más» para la tabla completa (por ración y de toda la receta) y los avisos.
+- En el menú: total de cada día por persona. Decidido el 7/12: una línea debajo del día («≈ 1.850 kcal por persona») que al pulsarla enseña cada comida, los principales nutrientes y lo que no se ha podido contar; en el ordenador, una fila «Por persona» en la tabla de la semana.
+- Cálculo en `src/lib/nutrition.ts` (`sumNutrition`, `recipeNutrition`, `dayNutrition`), con los datos de `loadNutritionProfiles()` (`src/lib/foods.ts`): sin migraciones ni vista nueva, se combina en la app lo del hogar y lo de la lista.
+- Las comidas planificadas que están ocultas en Preferencias (por ejemplo, un desayuno) también cuentan.
 
 ### Fase 4: «Fusionar productos»
 

@@ -1,5 +1,5 @@
 import type { MeasurementUnit } from './domain'
-import { factKeys, pickFacts, type ProductFacts } from './nutrition'
+import { effectiveFacts, factKeys, pickFacts, type NutritionProfile, type ProductFacts } from './nutrition'
 import { normalizeSearch } from './search'
 import { supabase } from './supabase'
 
@@ -136,4 +136,43 @@ function containsWords(haystack: string[], needle: string[]): boolean {
     if (needle.every((word, index) => haystack[start + index] === word)) return true
   }
   return false
+}
+
+// Lo necesario para calcular calorías: para cada producto del hogar, sus valores
+// (los del hogar o, si no, los de la lista) y, para los alimentos de la lista aún
+// sin usar, los suyos (por nombre, para recetas con ingredientes aún sin guardar).
+// Si algo falla, no hay cálculo (la app sigue igual).
+export type NutritionProfiles = { byProduct: Map<string, NutritionProfile>; foodByName: (name: string) => NutritionProfile | undefined }
+
+export const emptyProfiles = (): NutritionProfiles => ({ byProduct: new Map(), foodByName: () => undefined })
+
+export async function loadNutritionProfiles(): Promise<NutritionProfiles> {
+  if (!supabase) return emptyProfiles()
+  const columns = `nutrition_basis,density_g_ml,${factKeys.join(',')}`
+  const [products, foods] = await Promise.all([
+    supabase.from('ingredients').select(`id,name,food_id,${columns}`),
+    supabase.from('foods').select(`id,name,synonyms,retired_at,${columns}`),
+  ])
+  if (products.error || foods.error) return emptyProfiles()
+  type Row = Record<string, unknown> & { id: string; name: string; density_g_ml: unknown }
+  const density = (value: unknown) => (value === null || value === undefined || !Number(value) ? null : Number(value))
+  const foodRows = (foods.data ?? []) as unknown as Array<Row & { synonyms: string[] | null; retired_at: string | null }>
+  const foodsById = new Map(foodRows.map((row) => [row.id, row]))
+  const byProduct = new Map<string, NutritionProfile>()
+  for (const row of (products.data ?? []) as unknown as Array<Row & { food_id: string | null }>) {
+    const food = row.food_id ? foodsById.get(row.food_id) : undefined
+    byProduct.set(row.id, {
+      name: row.name,
+      facts: effectiveFacts(pickFacts(row), food ? pickFacts(food) : null),
+      density: density(row.density_g_ml) ?? (food ? density(food.density_g_ml) : null),
+    })
+  }
+  const active = foodRows.filter((row) => !row.retired_at).map((row) => ({ name: row.name, synonyms: row.synonyms ?? [], row }))
+  return {
+    byProduct,
+    foodByName: (name) => {
+      const match = findFoodByName(active, name)
+      return match ? { name, facts: pickFacts(match.row), density: density(match.row.density_g_ml) } : undefined
+    },
+  }
 }
