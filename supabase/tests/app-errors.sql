@@ -67,3 +67,13 @@ end $$;
 delete from public.app_errors;
 
 select 'OK: el registro de errores agrupa, recorta, limita y nadie puede leerlo desde la app' as resultado;
+
+-- Permisos de RPC: check_app_invite y set_updated_by ya no se pueden llamar; app_invite_info sigue valiendo sin sesión.
+reset role;
+do $$ begin
+  assert not has_function_privilege('anon', 'public.check_app_invite(text)', 'execute'), 'anon puede llamar check_app_invite';
+  assert not has_function_privilege('authenticated', 'public.check_app_invite(text)', 'execute'), 'authenticated puede llamar check_app_invite';
+  assert not has_function_privilege('authenticated', 'public.set_updated_by()', 'execute'), 'authenticated puede llamar set_updated_by';
+  assert has_function_privilege('anon', 'public.app_invite_info(text)', 'execute'), 'anon ya no puede comprobar una invitación al registrarse';
+  assert exists (select 1 from pg_proc where proname = 'set_updated_by' and proconfig::text like '%search_path=public%'), 'set_updated_by sin search_path fijo';
+end $$;

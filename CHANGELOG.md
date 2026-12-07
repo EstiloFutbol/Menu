@@ -6,6 +6,10 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.19 — 2026-12-07
+
+- Seguridad: se cierran por dentro un par de funciones de la base de datos que la app no usa y que Supabase marcaba como avisos. Registrarse con una invitación y compartir el hogar siguen funcionando igual.
+
 ## 0.6.18 — 2026-12-06
 
 - Llega la **lista común de alimentos**: al buscar un producto en el menú, las recetas, la despensa, la lista de la compra o los tickets, además de tus productos salen alimentos que aún no tienes, listos para usar. De momento está la fruta y la verdura (96 alimentos); el resto de categorías irá llegando.
