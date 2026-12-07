@@ -146,4 +146,28 @@ exception when raise_exception then
   if sqlerrm <> 'Authentication required' then raise; end if;
 end $$;
 reset role;
+
+-- 9. Enlazar los que se llaman igual (migración 20261207000200), aplicada otra vez sobre
+--    productos de antes de la lista: enlaza el Kiwi de Gema sin cambiarle nada más, pero
+--    no el Pomelo que Fran dejó como propio ni su «patata», porque ya tiene la Patata.
+insert into public.ingredients (household_id, name, category) values
+  ((select id from public.households where personal_for = '00000000-0000-0000-0000-0000000000f1'), 'Pomelo', 'Fruta y verdura'),
+  ((select id from public.households where personal_for = '00000000-0000-0000-0000-0000000000f1'), 'patata', 'Fruta y verdura');
+update public.ingredients set food_id = null, food_link_dismissed_at = now() where name = 'Pomelo';
+create temporary table antes as select id, updated_at, name, category, default_unit from public.ingredients where name = 'Kiwi'
+  and household_id = (select id from public.households where personal_for = '00000000-0000-0000-0000-0000000000f2');
+\ir ../migrations/20261207000200_link_same_name_products.sql
+do $$ begin
+  if (select f.code from public.ingredients i join public.foods f on f.id = i.food_id join antes a on a.id = i.id) is distinct from 'kiwi' then
+    raise exception 'el kiwi que ya existía no se enlazó';
+  end if;
+  if exists (select 1 from public.ingredients i join antes a on a.id = i.id
+      where (i.updated_at, i.name, i.category, i.default_unit) is distinct from (a.updated_at, a.name, a.category, a.default_unit)) then
+    raise exception 'al enlazar el kiwi cambió algo más';
+  end if;
+  if exists (select 1 from public.ingredients where name in ('Pomelo', 'patata') and food_id is not null) then
+    raise exception 'se enlazó un producto dejado como propio o un alimento que el hogar ya tenía';
+  end if;
+end $$;
+
 select 'OK: la lista común de alimentos se lee pero no se cambia, no duplica nada y cada hogar ve solo lo suyo';

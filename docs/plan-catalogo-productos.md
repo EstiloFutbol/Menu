@@ -58,14 +58,14 @@ Esta tabla ya existe y guarda los productos de cada hogar. Se amplía así:
 - **Productos propios**: sin `food_id`, con todos sus datos puestos por el hogar. Es lo que ahora se llama «Crear producto».
 - **Ocultar**: un hogar puede ocultar un alimento de la lista que no usa, para que no le salga al buscar.
 - La fila del hogar **solo se crea cuando hace falta**: al elegir el alimento por primera vez (en una receta, el menú, la despensa o la compra), al cambiarlo o al ocultarlo.
-- Los **123 productos básicos** se siguen copiando a cada hogar nuevo, para que todos los tengan por defecto (decisión del 6/12). En los hogares nuevos quedan enlazados solos a la lista; en los que ya existían, no (se enlazan a mano en la fase 2). El botón «Añadir productos básicos» se quita (0.6.22): ya no hace falta, porque todo sale al buscar.
+- Los **123 productos básicos** se siguen copiando a cada hogar nuevo, para que todos los tengan por defecto (decisión del 6/12). En los hogares nuevos quedan enlazados solos a la lista; en los que ya existían, se enlazan solos los que se llaman exactamente igual (0.6.24) y el resto se revisa en «Enlazar tus productos». El botón «Añadir productos básicos» se quita (0.6.22): ya no hace falta, porque todo sale al buscar.
 - Sigue con RLS por hogar, como ahora.
 
 ### 3. Lo que ve cada hogar al buscar
 
 - Los buscadores de la app (menú, recetas, despensa, compra y tickets) enseñan **los productos del hogar, como siempre, y después los alimentos de la lista que el hogar aún no tiene** (vista `available_foods`). Si el hogar ya tiene un producto con el mismo nombre, sale el suyo y no el de la lista.
 - Al elegir un alimento de la lista, la función `use_food` crea su fila en `ingredients` ya enlazada. Si dos personas del hogar lo eligen a la vez, se crea una sola.
-- Las pantallas que crean productos escribiendo el nombre (recetas, compra, tickets…) no cambian: **al crear un producto cuyo nombre o sinónimo es el de un alimento de la lista, queda enlazado solo** (con la categoría de la lista si no se eligió otra). Esto vale solo para productos nuevos; los que ya existían no se tocan.
+- Las pantallas que crean productos escribiendo el nombre (recetas, compra, tickets…) no cambian: **al crear un producto cuyo nombre o sinónimo es el de un alimento de la lista, queda enlazado solo** (con la categoría de la lista si no se eligió otra). Para los que ya existían, ver «Garantía» más abajo.
 - Para las calorías (fase 3) habrá además una vista con los valores de cada producto: los cambios del hogar o, si no hay, los de la lista.
 
 ### Por qué así
@@ -81,7 +81,8 @@ Esta tabla ya existe y guarda los productos de cada hogar. Se amplía así:
 ## Garantía: no se pierde nada
 
 - Los productos actuales de cada hogar **no se borran ni se cambian de id**.
-- Los productos actuales quedan como **productos propios** hasta que el hogar los enlace. Al enlazarlos **conservan su nombre**: si tu producto se llama «Leche» y lo enlazas a «Leche entera», lo sigues viendo como «Leche», pero con los nutrientes de la lista.
+- Los productos actuales que **se llaman exactamente igual** que un alimento de la lista (sin contar mayúsculas ni tildes) **se enlazan solos** (decidido el 7/12; migración `20261207000200`, en la 0.6.24). Solo cambia el enlace: ni el nombre, ni la categoría, ni la unidad, ni la fecha de modificación. No se enlazan por sinónimo ni por parecido, ni los que el hogar dejó como propios, ni si el hogar ya tiene ese alimento enlazado con otro producto.
+- El resto quedan como **productos propios** hasta que el hogar los enlace. Al enlazarlos **conservan su nombre**: si tu producto se llama «Leche» y lo enlazas a «Leche entera», lo sigues viendo como «Leche», pero con los nutrientes de la lista.
 - Enlazar se puede deshacer.
 - Cada alimento de la lista se enlaza **como mucho con un producto del hogar**. Si dos productos son el mismo alimento, no se juntan solos: la app lo dice y propone «Fusionar productos».
 - Los valores de calorías que hoy se pueden escribir a mano en una receta **se conservan** (ver más abajo).

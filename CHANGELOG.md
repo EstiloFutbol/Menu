@@ -8,7 +8,8 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 
 ## 0.6.24 — 2026-12-07
 
-- **Enlazar tus productos**: si tienes productos de antes de la lista común, arriba de Despensa → Productos sale un aviso con cuántos quedan y el botón **Revisar**.
+- Tus productos de antes de la lista común que **se llaman exactamente igual** que un alimento de la lista (por ejemplo, «Tomate» o «Lentejas») **quedan enlazados solos**, con sus calorías y nutrientes. No cambia nada más: ni el nombre, ni la categoría, ni la unidad.
+- **Enlazar tus productos**: para el resto de productos de antes de la lista común, arriba de Despensa → Productos sale un aviso con cuántos quedan y el botón **Revisar**.
 - Para cada uno, la app propone el alimento que más se parece («Lomo de salmón noruego» → Salmón), pero **no lo aplica sola**: eliges **Enlazar**, **Elegir otro** o **Dejar como propio**.
 - Enlazar no cambia el nombre ni nada de lo que ya tienes: el producto solo gana las calorías y los nutrientes de la lista.
 - Lo que dejas como propio no vuelve a salir (y se puede enlazar después desde su ficha). En la lista de productos se ve cuáles están «en la lista común».
