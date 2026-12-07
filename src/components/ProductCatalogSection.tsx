@@ -1,6 +1,13 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { Merge, PackagePlus, Pencil, Search, Trash2, X } from 'lucide-react'
+import { Link2, Merge, PackagePlus, Pencil, RotateCcw, Search, Trash2, Unlink, X } from 'lucide-react'
 import { friendlyError } from '../lib/errors'
+import { foodKeywords, loadAllFoods, type ListFood } from '../lib/foods'
+import {
+  basisLabel, changedFromList, effectiveFacts, emptyFacts, factKeys, factsProblems, factsToSave, formatFact,
+  nutrientFields, pickFacts, weightFields, type FactKey, type NutritionBasis, type ProductFacts,
+} from '../lib/nutrition'
+import { parseNumberInput, sanitizeNumberInput } from '../lib/numbers'
+import { SearchSelect, type SearchOption } from './SearchSelect'
 import { supabase } from '../lib/supabase'
 import { isQuietRefresh, useRefreshOnReturn } from '../lib/refresh'
 
@@ -13,22 +20,47 @@ type Ingredient = {
   name: string
   category: string | null
   default_unit: Unit | null
+  // Alimento de la lista común del que sale (si está enlazado).
+  food_id: string | null
+  // Lo que el hogar ha cambiado (enlazado) o sus propios datos (sin enlazar).
+  facts: ProductFacts
 }
+
+type FactInputs = Record<FactKey, string>
 
 type ProductForm = {
   name: string
   category: string
   defaultUnit: Unit
+  foodId: string
+  facts: FactInputs
+  basis: NutritionBasis
+}
+
+const ingredientColumns = `id,name,category,default_unit,food_id,nutrition_basis,${factKeys.join(',')}`
+
+const factsToInputs = (facts: ProductFacts): FactInputs =>
+  Object.fromEntries(factKeys.map((key) => [key, formatFact(facts[key])])) as FactInputs
+
+function inputsToFacts(form: ProductForm): ProductFacts {
+  const facts = emptyFacts()
+  for (const key of factKeys) facts[key] = parseNumberInput(form.facts[key])
+  facts.nutrition_basis = form.basis
+  return facts
 }
 
 const emptyForm = (): ProductForm => ({
   name: '',
   category: 'Despensa',
   defaultUnit: 'unidad',
+  foodId: '',
+  facts: factsToInputs(emptyFacts()),
+  basis: '100g',
 })
 
 export default function ProductCatalogSection() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [foods, setFoods] = useState<ListFood[]>([])
   const [query, setQuery] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Ingredient | null>(null)
@@ -49,10 +81,10 @@ export default function ProductCatalogSection() {
     if (!supabase) return
     if (!isQuietRefresh()) setLoading(true)
     setError(null)
-    const { data, error: loadError } = await supabase
-      .from('ingredients')
-      .select('id,name,category,default_unit')
-      .order('name')
+    const [{ data, error: loadError }, foodList] = await Promise.all([
+      supabase.from('ingredients').select(ingredientColumns).order('name'),
+      loadAllFoods(),
+    ])
 
     if (loadError) {
       setError(friendlyError(loadError, 'No se pudo cargar el catálogo.'))
@@ -60,9 +92,30 @@ export default function ProductCatalogSection() {
       return
     }
 
-    setIngredients((data ?? []) as Ingredient[])
+    setIngredients(((data ?? []) as unknown as Array<Omit<Ingredient, 'facts'> & Record<string, unknown>>).map((row) => ({
+      id: row.id, name: row.name, category: row.category, default_unit: row.default_unit, food_id: row.food_id ?? null,
+      facts: pickFacts(row),
+    })))
+    setFoods(foodList)
     setLoading(false)
   }, [])
+
+  const foodsById = useMemo(() => new Map(foods.map((food) => [food.id, food])), [foods])
+  // Qué producto del hogar tiene ya enlazado cada alimento (uno como mucho).
+  const linkedProductByFood = useMemo(() => new Map(ingredients.filter((item) => item.food_id).map((item) => [item.food_id as string, item])), [ingredients])
+  const formFood = form.foodId ? foodsById.get(form.foodId) ?? null : null
+  const formValues = inputsToFacts(form)
+  const changedKeys = changedFromList(formValues, formFood?.facts ?? null)
+  const foodOptions = useMemo<SearchOption[]>(() => foods.map((food) => {
+    const linked = linkedProductByFood.get(food.id)
+    return {
+      value: food.id,
+      label: food.name,
+      hint: linked && linked.id !== editing?.id ? `ya es «${linked.name}»` : food.category,
+      pinHint: Boolean(linked && linked.id !== editing?.id),
+      keywords: foodKeywords(food),
+    }
+  }), [foods, linkedProductByFood, editing])
 
   useEffect(() => { void load() }, [load])
   useRefreshOnReturn(load)
@@ -93,14 +146,46 @@ export default function ProductCatalogSection() {
   }
 
   function openEdit(ingredient: Ingredient) {
+    const food = ingredient.food_id ? foodsById.get(ingredient.food_id) ?? null : null
+    const values = effectiveFacts(ingredient.facts, food?.facts ?? null)
     setEditing(ingredient)
     setForm({
       name: ingredient.name,
       category: ingredient.category ?? 'Otros',
       defaultUnit: ingredient.default_unit ?? 'unidad',
+      foodId: ingredient.food_id ?? '',
+      facts: factsToInputs(values),
+      basis: values.nutrition_basis ?? '100g',
     })
     setError(null)
     setFormOpen(true)
+  }
+
+  // Enlazar con un alimento de la lista: la ficha pasa a tener sus valores.
+  function chooseFood(foodId: string) {
+    const food = foodsById.get(foodId)
+    if (!food || foodId === form.foodId) return
+    const linked = linkedProductByFood.get(foodId)
+    if (linked && linked.id !== editing?.id) {
+      setError(`«${food.name}» ya está enlazado con tu producto «${linked.name}». Si son el mismo producto, fusiónalos (botón de fusionar en la lista de productos).`)
+      return
+    }
+    setError(null)
+    setForm((current) => ({ ...current, foodId, facts: factsToInputs(food.facts), basis: food.facts.nutrition_basis ?? '100g' }))
+  }
+
+  // Quitar el enlace: se quedan los valores que hay ahora, como datos propios.
+  function unlinkFood() {
+    setForm((current) => ({ ...current, foodId: '' }))
+  }
+
+  function restoreFromList() {
+    if (!formFood) return
+    setForm((current) => ({ ...current, facts: factsToInputs(formFood.facts), basis: formFood.facts.nutrition_basis ?? '100g' }))
+  }
+
+  function setFactInput(key: FactKey, raw: string, decimals: number) {
+    setForm((current) => ({ ...current, facts: { ...current.facts, [key]: sanitizeNumberInput(raw, decimals) } }))
   }
 
   async function saveProduct(event: FormEvent) {
@@ -110,6 +195,13 @@ export default function ProductCatalogSection() {
     const name = form.name.trim()
     if (!name) {
       setError('Indica un nombre para el producto.')
+      return
+    }
+
+    const values = inputsToFacts(form)
+    const problems = factsProblems(values)
+    if (problems.length) {
+      setError(problems.join(' '))
       return
     }
 
@@ -127,6 +219,8 @@ export default function ProductCatalogSection() {
       name,
       category: form.category,
       default_unit: form.defaultUnit,
+      food_id: form.foodId || null,
+      ...factsToSave(values, formFood?.facts ?? null),
     }
 
     const result = editing
@@ -136,7 +230,11 @@ export default function ProductCatalogSection() {
     setSaving(false)
 
     if (result.error) {
-      setError(friendlyError(result.error, 'No se pudo guardar el producto.', { duplicate: 'Ya existe un producto con ese nombre.' }))
+      setError(friendlyError(result.error, 'No se pudo guardar el producto.', {
+        duplicate: /food/.test(result.error.message ?? '')
+          ? 'Ese alimento de la lista ya está enlazado con otro de tus productos. Si son el mismo, fusiónalos.'
+          : 'Ya existe un producto con ese nombre.',
+      }))
       return
     }
 
@@ -242,6 +340,60 @@ export default function ProductCatalogSection() {
             </label>
           </div>
         </div>
+
+        <section className="mt-6 border-t border-neutral-100 pt-5">
+          <h3 className="text-sm font-semibold text-neutral-800">Lista común de alimentos</h3>
+          {foods.length ? <>
+            <div className="mt-2">
+              <SearchSelect
+                value={form.foodId}
+                options={foodOptions}
+                onChange={chooseFood}
+                label="Alimento de la lista común"
+                placeholder="Sin enlazar (producto propio)"
+                searchPlaceholder="Buscar en la lista común"
+              />
+            </div>
+            {formFood
+              ? <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
+                  <p className="min-w-0 flex-1 text-xs leading-5 text-neutral-500">
+                    <Link2 size={13} className="mr-1 inline align-[-2px]" />
+                    Enlazado con «{formFood.name}»: los nutrientes y pesos salen de la lista. Si cambias alguno, el cambio es solo para tu hogar.
+                  </p>
+                  <button type="button" onClick={unlinkFood} className="flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100">
+                    <Unlink size={13} /> Quitar enlace
+                  </button>
+                </div>
+              : <p className="mt-2 text-xs leading-5 text-neutral-500">Producto propio. Enlázalo con un alimento de la lista para que tenga sus nutrientes, o escríbelos tú (los tienes en la etiqueta).</p>}
+          </> : <p className="mt-2 text-xs leading-5 text-neutral-500">No se ha podido cargar la lista común. Puedes escribir los nutrientes a mano.</p>}
+        </section>
+
+        <section className="mt-6 border-t border-neutral-100 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-neutral-800">
+              Nutrientes por{' '}
+              <select value={form.basis} onChange={(event) => setForm((current) => ({ ...current, basis: event.target.value as NutritionBasis }))} aria-label="Nutrientes por" className="rounded-lg border border-neutral-200 bg-white px-1.5 py-0.5 text-sm font-semibold">
+                <option value="100g">{basisLabel('100g')}</option>
+                <option value="100ml">{basisLabel('100ml')}</option>
+              </select>
+            </h3>
+            {formFood && changedKeys.length > 0 && <button type="button" onClick={restoreFromList} className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100">
+              <RotateCcw size={13} /> Volver al original
+            </button>}
+          </div>
+          {formFood && changedKeys.length > 0 && <p className="mt-2 rounded-2xl bg-amber-50 px-4 py-2.5 text-xs leading-5 text-amber-800">
+            Has cambiado {changedKeys.length === 1 ? '1 dato' : `${changedKeys.length} datos`} de la lista, solo para tu hogar. Debajo de cada uno ves el de la lista.
+          </p>}
+          <div className="mt-3 divide-y divide-neutral-100 rounded-2xl border border-neutral-200">
+            {nutrientFields.map((field) => <FactRow key={field.key} field={field} value={form.facts[field.key]} listValue={formFood?.facts[field.key] ?? null} changed={changedKeys.includes(field.key)} onChange={(raw) => setFactInput(field.key, raw, field.decimals)} />)}
+          </div>
+
+          <h3 className="mt-5 text-sm font-semibold text-neutral-800">Pesos</h3>
+          <p className="mt-1 text-xs leading-5 text-neutral-500">Para pasar a gramos lo que se apunta en unidades o envases (por ejemplo, «2 unidades» o «1 paquete») al calcular las calorías.</p>
+          <div className="mt-3 divide-y divide-neutral-100 rounded-2xl border border-neutral-200">
+            {weightFields.map((field) => <FactRow key={field.key} field={field} value={form.facts[field.key]} listValue={formFood?.facts[field.key] ?? null} changed={changedKeys.includes(field.key)} onChange={(raw) => setFactInput(field.key, raw, field.decimals)} />)}
+          </div>
+        </section>
 
         {editing && <p className="mt-4 rounded-2xl bg-neutral-50 px-4 py-3 text-xs leading-5 text-neutral-500">Los cambios de nombre, categoría o unidad habitual se reflejarán en toda la app porque el producto conserva su identificador.</p>}
         {error && <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
@@ -353,4 +505,24 @@ export default function ProductCatalogSection() {
           </section>)}
         </div>}
   </div>
+}
+
+// Una fila de la ficha: nombre, valor y, si el hogar lo ha cambiado, el de la lista.
+function FactRow({ field, value, listValue, changed, onChange }: {
+  field: { key: FactKey; label: string; unit: string; sub?: boolean }
+  value: string
+  listValue: number | null
+  changed: boolean
+  onChange: (raw: string) => void
+}) {
+  return <label className={`flex items-center gap-3 px-4 py-2 text-sm ${field.sub ? 'pl-8 text-neutral-500' : 'text-neutral-700'}`}>
+    <span className="min-w-0 flex-1">
+      {field.label.charAt(0).toLocaleUpperCase('es') + field.label.slice(1)}
+      {changed && <span className="block text-xs text-amber-700">En la lista: {listValue === null ? 'sin dato' : `${formatFact(listValue)} ${field.unit}`}</span>}
+    </span>
+    <span className="flex shrink-0 items-center gap-1.5">
+      <input value={value} onChange={(event) => onChange(event.target.value)} inputMode="decimal" placeholder="—" className={`w-20 rounded-xl border px-2.5 py-1.5 text-right text-sm outline-none focus:border-neutral-400 ${changed ? 'border-amber-300 bg-amber-50' : 'border-neutral-200'}`} />
+      <span className="w-8 text-xs text-neutral-400">{field.unit}</span>
+    </span>
+  </label>
 }

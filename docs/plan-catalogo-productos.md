@@ -83,7 +83,7 @@ Esta tabla ya existe y guarda los productos de cada hogar. Se amplía así:
 - Los productos actuales de cada hogar **no se borran ni se cambian de id**.
 - Los productos actuales quedan como **productos propios** hasta que el hogar los enlace. Al enlazarlos **conservan su nombre**: si tu producto se llama «Leche» y lo enlazas a «Leche entera», lo sigues viendo como «Leche», pero con los nutrientes de la lista.
 - Enlazar se puede deshacer.
-- Si dos productos del hogar se enlazan al mismo alimento, **siguen separados**. Solo se juntan si alguien del hogar usa «Fusionar productos».
+- Cada alimento de la lista se enlaza **como mucho con un producto del hogar**. Si dos productos son el mismo alimento, no se juntan solos: la app lo dice y propone «Fusionar productos».
 - Los valores de calorías que hoy se pueden escribir a mano en una receta **se conservan** (ver más abajo).
 - Las migraciones solo añaden tablas, columnas y vistas, y se pueden aplicar sobre los datos de verdad sin borrar filas.
 
@@ -132,8 +132,12 @@ Cada fase va en una o varias PR, con su versión 0.6.x y su entrada en el CHANGE
   - una lista con cada producto del hogar que no está enlazado;
   - para cada uno sale una **sugerencia** por parecido del nombre, pero **no se aplica sola**: la confirmas tú o eliges otro;
   - los que no tengan equivalente se dejan como propios.
-- **Ficha del producto**: sus datos y su tabla de nutrientes por 100 g. Puedes cambiar lo que quieras (solo para tu hogar) y volver al original.
-- Ocultar alimentos de la lista que no usas.
+  - Decidido el 7/12: un aviso arriba de Despensa → Productos («Tienes N productos sin enlazar · Revisar») abre la lista, con «Enlazar», «Elegir otro» y «Dejar como propio» en cada uno. Lo que se deja como propio no vuelve a salir.
+- ✅ **Ficha del producto** (0.6.23): es el «Editar» de siempre (el lápiz), ampliado. Decidido el 7/12:
+  - enlace con la lista común (elegir, cambiar o «Quitar enlace», que conserva los valores como propios);
+  - nutrientes por 100 g o 100 ml y pesos (una unidad y un envase). En un producto enlazado se guarda solo lo que el hogar cambia; cada dato cambiado enseña el de la lista y hay un «Volver al original»;
+  - en los productos propios los nutrientes se escriben a mano (de la etiqueta).
+- ~~Ocultar alimentos de la lista que no usas~~: descartado (7/12).
 
 ### Fase 3: calorías en recetas y en el menú
 
