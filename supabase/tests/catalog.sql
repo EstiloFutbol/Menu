@@ -95,6 +95,9 @@ begin
   -- Un nombre que no está en la lista queda propio.
   insert into public.ingredients (name, category) values ('Salsa de la abuela', 'Otros') returning * into v_row;
   if v_row.food_id is not null then raise exception 'se enlazó un producto que no está en la lista'; end if;
+  -- «Dejar como propio» se apunta en el producto.
+  update public.ingredients set food_link_dismissed_at = now() where id = v_row.id;
+  if (select food_link_dismissed_at from public.ingredients where id = v_row.id) is null then raise exception 'no se pudo dejar como propio'; end if;
 end $$;
 
 -- 5. Un producto propio con el mismo nombre que un alimento (como los de antes del
@@ -109,7 +112,13 @@ declare
   v_kiwi_food uuid := (select id from public.foods where code = 'kiwi');
   v_kiwi uuid := (select id from public.ingredients where name = 'Kiwi');
   v_row public.ingredients;
+  v_count integer;
 begin
+  -- Otro hogar no puede tocar lo que decidió Fran.
+  update public.ingredients set food_link_dismissed_at = null where name = 'Salsa de la abuela';
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'se cambió un producto de otro hogar'; end if;
+
   if exists (select 1 from public.available_foods where code = 'kiwi') then raise exception 'se ofrece el kiwi aunque el hogar ya tiene el suyo'; end if;
   v_row := public.use_food(v_kiwi_food);
   if v_row.id <> v_kiwi then raise exception 'no se devolvió el kiwi del hogar'; end if;

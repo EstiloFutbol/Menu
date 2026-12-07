@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { Link2, Merge, PackagePlus, Pencil, RotateCcw, Search, Trash2, Unlink, X } from 'lucide-react'
+import { Check, Link2, Merge, PackagePlus, Pencil, RotateCcw, Search, Trash2, Unlink, X } from 'lucide-react'
 import { friendlyError } from '../lib/errors'
-import { foodKeywords, loadAllFoods, type ListFood } from '../lib/foods'
+import { foodKeywords, loadAllFoods, suggestFood, type ListFood } from '../lib/foods'
 import {
   basisLabel, changedFromList, effectiveFacts, emptyFacts, factKeys, factsProblems, factsToSave, formatFact,
   nutrientFields, pickFacts, weightFields, type FactKey, type NutritionBasis, type ProductFacts,
@@ -22,6 +22,8 @@ type Ingredient = {
   default_unit: Unit | null
   // Alimento de la lista común del que sale (si está enlazado).
   food_id: string | null
+  // Cuándo se decidió dejarlo como propio («Enlazar tus productos» ya no lo propone).
+  food_link_dismissed_at: string | null
   // Lo que el hogar ha cambiado (enlazado) o sus propios datos (sin enlazar).
   facts: ProductFacts
 }
@@ -37,7 +39,7 @@ type ProductForm = {
   basis: NutritionBasis
 }
 
-const ingredientColumns = `id,name,category,default_unit,food_id,nutrition_basis,${factKeys.join(',')}`
+const ingredientColumns = `id,name,category,default_unit,food_id,food_link_dismissed_at,nutrition_basis,${factKeys.join(',')}`
 
 const factsToInputs = (facts: ProductFacts): FactInputs =>
   Object.fromEntries(factKeys.map((key) => [key, formatFact(facts[key])])) as FactInputs
@@ -76,6 +78,12 @@ export default function ProductCatalogSection() {
   const [mergeSaving, setMergeSaving] = useState(false)
   const [mergeError, setMergeError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // «Enlazar tus productos»: ventana abierta, producto en el que se está eligiendo otro
+  // alimento (y cuál), y producto que se está guardando.
+  const [reviewing, setReviewing] = useState(false)
+  const [reviewPicking, setReviewPicking] = useState<{ productId: string; foodId: string } | null>(null)
+  const [reviewBusyId, setReviewBusyId] = useState<string | null>(null)
+  const [reviewError, setReviewError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!supabase) return
@@ -94,6 +102,7 @@ export default function ProductCatalogSection() {
 
     setIngredients(((data ?? []) as unknown as Array<Omit<Ingredient, 'facts'> & Record<string, unknown>>).map((row) => ({
       id: row.id, name: row.name, category: row.category, default_unit: row.default_unit, food_id: row.food_id ?? null,
+      food_link_dismissed_at: row.food_link_dismissed_at ?? null,
       facts: pickFacts(row),
     })))
     setFoods(foodList)
@@ -106,6 +115,19 @@ export default function ProductCatalogSection() {
   const formFood = form.foodId ? foodsById.get(form.foodId) ?? null : null
   const formValues = inputsToFacts(form)
   const changedKeys = changedFromList(formValues, formFood?.facts ?? null)
+  // «Enlazar tus productos»: los productos sin enlazar que nadie ha dejado como propios,
+  // con una sugerencia que hay que confirmar. Si la lista no se pudo cargar, no se ofrece.
+  const linkableFoods = useMemo(() => foods.filter((food) => !linkedProductByFood.has(food.id)), [foods, linkedProductByFood])
+  const pendingLinks = useMemo(() => foods.length
+    ? ingredients.filter((item) => !item.food_id && !item.food_link_dismissed_at)
+    : [], [foods.length, ingredients])
+  const reviewRows = useMemo(() => pendingLinks
+    .map((product) => ({ product, suggestion: suggestFood(linkableFoods, product.name) }))
+    // Primero los que tienen sugerencia.
+    .sort((a, b) => Number(!a.suggestion) - Number(!b.suggestion) || a.product.name.localeCompare(b.product.name, 'es')),
+  [pendingLinks, linkableFoods])
+  const linkableOptions = useMemo<SearchOption[]>(() => linkableFoods.map((food) => ({ value: food.id, label: food.name, hint: food.category, keywords: foodKeywords(food) })), [linkableFoods])
+
   const foodOptions = useMemo<SearchOption[]>(() => foods.map((food) => {
     const linked = linkedProductByFood.get(food.id)
     return {
@@ -221,6 +243,8 @@ export default function ProductCatalogSection() {
       default_unit: form.defaultUnit,
       food_id: form.foodId || null,
       ...factsToSave(values, formFood?.facts ?? null),
+      // Quitar el enlace a mano cuenta como «Dejar como propio»: no se vuelve a proponer.
+      ...(editing ? { food_link_dismissed_at: form.foodId ? null : editing.food_id ? new Date().toISOString() : editing.food_link_dismissed_at } : {}),
     }
 
     const result = editing
@@ -241,6 +265,37 @@ export default function ProductCatalogSection() {
     setFormOpen(false)
     setEditing(null)
     await load()
+  }
+
+  // Enlazar un producto desde la revisión. Conserva su nombre, categoría y unidad.
+  async function linkProduct(product: Ingredient, foodId: string) {
+    if (!supabase) return
+    setReviewBusyId(product.id)
+    setReviewError(null)
+    const { error: linkError } = await supabase.from('ingredients').update({ food_id: foodId, food_link_dismissed_at: null }).eq('id', product.id)
+    setReviewBusyId(null)
+    if (linkError) {
+      setReviewError(friendlyError(linkError, 'No se pudo enlazar el producto.', { duplicate: 'Ese alimento ya está enlazado con otro de tus productos. Si son el mismo, fusiónalos.' }))
+      await load()
+      return
+    }
+    setIngredients((current) => current.map((item) => item.id === product.id ? { ...item, food_id: foodId, food_link_dismissed_at: null } : item))
+    setReviewPicking(null)
+  }
+
+  async function keepOwn(product: Ingredient) {
+    if (!supabase) return
+    setReviewBusyId(product.id)
+    setReviewError(null)
+    const dismissedAt = new Date().toISOString()
+    const { error: keepError } = await supabase.from('ingredients').update({ food_link_dismissed_at: dismissedAt }).eq('id', product.id)
+    setReviewBusyId(null)
+    if (keepError) {
+      setReviewError(friendlyError(keepError, 'No se pudo guardar.'))
+      return
+    }
+    setIngredients((current) => current.map((item) => item.id === product.id ? { ...item, food_link_dismissed_at: dismissedAt } : item))
+    setReviewPicking(null)
   }
 
   async function deleteProduct(ingredient: Ingredient) {
@@ -419,6 +474,14 @@ export default function ProductCatalogSection() {
       </div>
     </div>
 
+    {!loading && pendingLinks.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+      <p className="min-w-0 flex-1 text-sm text-amber-900">
+        <Link2 size={15} className="mr-1.5 inline align-[-3px]" />
+        Tienes <strong>{pendingLinks.length === 1 ? '1 producto' : `${pendingLinks.length} productos`} sin enlazar</strong> con la lista común. Enlazados tienen calorías y nutrientes.
+      </p>
+      <button type="button" onClick={() => { setReviewing(true); setReviewPicking(null); setReviewError(null) }} className="shrink-0 rounded-2xl bg-marca px-4 py-2 text-sm font-medium text-white">Revisar</button>
+    </div>}
+
     <div className="grid grid-cols-2 gap-3">
       <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
         <p className="text-xs text-neutral-400">Productos creados</p>
@@ -435,7 +498,65 @@ export default function ProductCatalogSection() {
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre, categoría o unidad" className="w-full rounded-2xl border border-neutral-200 bg-white py-3 pl-11 pr-4 text-sm shadow-sm outline-none focus:border-neutral-400" />
     </div>
 
+
     {error && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+
+    {reviewing && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && !reviewBusyId && setReviewing(false)}>
+      <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-3xl sm:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-neutral-500">Lista común de alimentos</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight">Enlazar tus productos</h2>
+          </div>
+          <button type="button" onClick={() => setReviewing(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-neutral-400 hover:bg-neutral-100" aria-label="Cerrar"><X size={19} /></button>
+        </div>
+        <p className="mt-3 text-sm text-neutral-600">Enlazar no cambia el nombre ni nada de lo que ya tienes: el producto solo gana las calorías y los nutrientes del alimento. Lo que dejes como propio no vuelve a salir aquí (se puede enlazar después desde su ficha).</p>
+        {reviewError && <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{reviewError}</p>}
+        {reviewRows.length === 0
+          ? <div className="mt-5 rounded-2xl bg-emerald-50 px-4 py-4 text-sm text-emerald-800">
+              <Check size={16} className="mr-1.5 inline align-[-3px]" /> Ya has revisado todos tus productos.
+            </div>
+          : <div className="mt-4 divide-y divide-neutral-100 rounded-2xl border border-neutral-200">
+              {reviewRows.map(({ product, suggestion }) => {
+                const picking = reviewPicking?.productId === product.id ? reviewPicking : null
+                const chosen = picking?.foodId ? linkableFoods.find((food) => food.id === picking.foodId) : picking ? undefined : suggestion
+                const busy = reviewBusyId === product.id
+                return <article key={product.id} className="px-4 py-3">
+                  <p className="text-sm font-medium text-neutral-900">{product.name} <span className="font-normal text-neutral-400">· {product.category ?? 'Otros'}</span></p>
+                  {picking
+                    ? <div className="mt-2">
+                        <SearchSelect
+                          value={picking.foodId}
+                          options={linkableOptions}
+                          onChange={(foodId) => setReviewPicking({ productId: product.id, foodId })}
+                          label={`Alimento para ${product.name}`}
+                          placeholder="Elige un alimento de la lista"
+                          searchPlaceholder="Buscar en la lista común"
+                        />
+                      </div>
+                    : <p className="mt-1 text-xs text-neutral-500">{suggestion ? <>Sugerencia: <strong className="text-neutral-800">{suggestion.name}</strong></> : 'Sin sugerencia en la lista.'}</p>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {chosen && <button type="button" disabled={busy} onClick={() => void linkProduct(product, chosen.id)} className="rounded-xl bg-marca px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+                      Enlazar con «{chosen.name}»
+                    </button>}
+                    {!picking && <button type="button" disabled={busy} onClick={() => setReviewPicking({ productId: product.id, foodId: '' })} className="rounded-xl border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+                      {suggestion ? 'Elegir otro' : 'Elegir'}
+                    </button>}
+                    {picking && <button type="button" disabled={busy} onClick={() => setReviewPicking(null)} className="rounded-xl border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+                      Cancelar
+                    </button>}
+                    <button type="button" disabled={busy} onClick={() => void keepOwn(product)} className="rounded-xl px-3 py-1.5 text-xs font-medium text-neutral-500 hover:bg-neutral-100 disabled:opacity-50">
+                      Dejar como propio
+                    </button>
+                  </div>
+                </article>
+              })}
+            </div>}
+        <div className="mt-5 flex justify-end">
+          <button type="button" onClick={() => setReviewing(false)} className="rounded-2xl px-4 py-2.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100">{reviewRows.length ? 'Seguir más tarde' : 'Cerrar'}</button>
+        </div>
+      </div>
+    </div>}
     {notice && <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
     {merging && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && !mergeSaving && setMerging(null)}>
@@ -487,7 +608,7 @@ export default function ProductCatalogSection() {
               {categoryItems.map((ingredient) => <article key={ingredient.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-neutral-900">{ingredient.name}</p>
-                  <p className="mt-0.5 text-xs text-neutral-400">Unidad habitual: {ingredient.default_unit ?? 'sin definir'}</p>
+                  <p className="mt-0.5 text-xs text-neutral-400">Unidad habitual: {ingredient.default_unit ?? 'sin definir'}{ingredient.food_id ? ' · en la lista común' : ''}</p>
                 </div>
                 <div className="flex shrink-0">
                   <button onClick={() => openEdit(ingredient)} className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700" aria-label={`Editar ${ingredient.name}`}>

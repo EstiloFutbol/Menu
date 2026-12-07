@@ -6,6 +6,13 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.24 — 2026-12-07
+
+- **Enlazar tus productos**: si tienes productos de antes de la lista común, arriba de Despensa → Productos sale un aviso con cuántos quedan y el botón **Revisar**.
+- Para cada uno, la app propone el alimento que más se parece («Lomo de salmón noruego» → Salmón), pero **no lo aplica sola**: eliges **Enlazar**, **Elegir otro** o **Dejar como propio**.
+- Enlazar no cambia el nombre ni nada de lo que ya tienes: el producto solo gana las calorías y los nutrientes de la lista.
+- Lo que dejas como propio no vuelve a salir (y se puede enlazar después desde su ficha). En la lista de productos se ve cuáles están «en la lista común».
+
 ## 0.6.23 — 2026-12-07
 
 - **Ficha de cada producto** (Despensa → Productos → lápiz): además del nombre, la categoría y la unidad, ahora ves sus **calorías y nutrientes** por 100 g (o 100 ml) y cuánto pesa una unidad o un envase.
