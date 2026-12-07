@@ -24,7 +24,7 @@
     "tesseract.js": "^6.0.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.1.13",
+    "@tailwindcss/vite": "^4.3.5",
     "@tesseract.js-data/spa": "^1.0.0",
     "@types/react": "^19.1.16",
     "@types/react-dom": "^19.1.9",
