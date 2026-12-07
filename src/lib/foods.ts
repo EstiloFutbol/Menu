@@ -1,4 +1,5 @@
 import type { MeasurementUnit } from './domain'
+import { factKeys, pickFacts, type ProductFacts } from './nutrition'
 import { normalizeSearch } from './search'
 import { supabase } from './supabase'
 
@@ -58,6 +59,24 @@ export async function loadAvailableFoods(): Promise<CatalogFood[]> {
   return (data ?? []) as CatalogFood[]
 }
 
+// Toda la lista (sin los retirados), con nutrientes y pesos, para la ficha de los
+// productos. Si algo falla, la ficha funciona sin la lista.
+export type ListFood = CatalogFood & { facts: ProductFacts }
+
+export async function loadAllFoods(): Promise<ListFood[]> {
+  if (!supabase) return []
+  const { data, error } = await supabase
+    .from('foods')
+    .select(`id,code,name,category,synonyms,default_unit,nutrition_basis,${factKeys.join(',')}`)
+    .is('retired_at', null)
+    .order('name')
+  if (error) return []
+  return ((data ?? []) as unknown as Array<CatalogFood & Record<string, unknown>>).map((row) => ({
+    id: row.id, code: row.code, name: row.name, category: row.category, synonyms: row.synonyms ?? [], default_unit: row.default_unit,
+    facts: pickFacts(row),
+  }))
+}
+
 // Empieza a usar un alimento de la lista: devuelve el producto del hogar (nuevo o el
 // que ya tenía).
 export async function startUsingFood(foodId: string): Promise<HouseholdProduct> {
@@ -71,4 +90,50 @@ export async function startUsingFood(foodId: string): Promise<HouseholdProduct> 
 // Añade un producto a la lista local, ordenada por nombre, sin repetirlo.
 export function withProduct<T extends { id: string; name: string }>(products: T[], product: T): T[] {
   return [...products.filter((item) => item.id !== product.id), product].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+}
+
+// Sugerencia para enlazar un producto del hogar con la lista (pantalla «Enlazar tus
+// productos»). Nunca se aplica sola: solo se propone.
+//  1. El alimento que se llama igual (o tiene ese sinónimo).
+//  2. Si no, el alimento cuyo nombre o sinónimo está entero dentro del nombre del
+//     producto, palabra a palabra y sin importar plurales: «Lomo de salmón noruego» →
+//     Salmón; «Tomates cherry» → Tomate cherry antes que Tomate (gana el más largo).
+// foods: solo los que se pueden enlazar (los que el hogar aún no tiene enlazados).
+export function suggestFood<T extends Pick<CatalogFood, 'name' | 'synonyms'>>(foods: T[], productName: string): T | undefined {
+  const exact = findFoodByName(foods, productName)
+  if (exact) return exact
+  const productWords = searchWords(productName)
+  if (!productWords.length) return undefined
+  let best: { food: T; length: number } | undefined
+  for (const food of foods) {
+    for (const text of [food.name, ...food.synonyms]) {
+      const words = searchWords(text)
+      if (!words.length || !containsWords(productWords, words)) continue
+      const length = words.join(' ').length
+      if (!best || length > best.length) best = { food, length }
+    }
+  }
+  return best?.food
+}
+
+// Palabras sin tildes ni mayúsculas, en singular aproximado («tomates» → «tomate»,
+// «limones» → «limon»). Se quitan «de», «del», «la»… para que «Lomo de salmón» encuentre «Salmón».
+const fillerWords = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'en', 'y', 'al'])
+function searchWords(text: string): string[] {
+  return normalizeSearch(text).replace(/[^a-z0-9ñ ]/g, ' ').split(' ')
+    .filter((word) => word && !fillerWords.has(word))
+    .map(singular)
+}
+
+function singular(word: string): string {
+  if (word.length > 4 && /[^aeiou]es$/.test(word)) return word.slice(0, -2)
+  if (word.length > 3 && word.endsWith('s')) return word.slice(0, -1)
+  return word
+}
+
+function containsWords(haystack: string[], needle: string[]): boolean {
+  for (let start = 0; start + needle.length <= haystack.length; start++) {
+    if (needle.every((word, index) => haystack[start + index] === word)) return true
+  }
+  return false
 }

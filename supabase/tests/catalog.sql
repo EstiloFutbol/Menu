@@ -95,6 +95,9 @@ begin
   -- Un nombre que no está en la lista queda propio.
   insert into public.ingredients (name, category) values ('Salsa de la abuela', 'Otros') returning * into v_row;
   if v_row.food_id is not null then raise exception 'se enlazó un producto que no está en la lista'; end if;
+  -- «Dejar como propio» se apunta en el producto.
+  update public.ingredients set food_link_dismissed_at = now() where id = v_row.id;
+  if (select food_link_dismissed_at from public.ingredients where id = v_row.id) is null then raise exception 'no se pudo dejar como propio'; end if;
 end $$;
 
 -- 5. Un producto propio con el mismo nombre que un alimento (como los de antes del
@@ -109,7 +112,13 @@ declare
   v_kiwi_food uuid := (select id from public.foods where code = 'kiwi');
   v_kiwi uuid := (select id from public.ingredients where name = 'Kiwi');
   v_row public.ingredients;
+  v_count integer;
 begin
+  -- Otro hogar no puede tocar lo que decidió Fran.
+  update public.ingredients set food_link_dismissed_at = null where name = 'Salsa de la abuela';
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'se cambió un producto de otro hogar'; end if;
+
   if exists (select 1 from public.available_foods where code = 'kiwi') then raise exception 'se ofrece el kiwi aunque el hogar ya tiene el suyo'; end if;
   v_row := public.use_food(v_kiwi_food);
   if v_row.id <> v_kiwi then raise exception 'no se devolvió el kiwi del hogar'; end if;
@@ -137,4 +146,28 @@ exception when raise_exception then
   if sqlerrm <> 'Authentication required' then raise; end if;
 end $$;
 reset role;
+
+-- 9. Enlazar los que se llaman igual (migración 20261207000200), aplicada otra vez sobre
+--    productos de antes de la lista: enlaza el Kiwi de Gema sin cambiarle nada más, pero
+--    no el Pomelo que Fran dejó como propio ni su «patata», porque ya tiene la Patata.
+insert into public.ingredients (household_id, name, category) values
+  ((select id from public.households where personal_for = '00000000-0000-0000-0000-0000000000f1'), 'Pomelo', 'Fruta y verdura'),
+  ((select id from public.households where personal_for = '00000000-0000-0000-0000-0000000000f1'), 'patata', 'Fruta y verdura');
+update public.ingredients set food_id = null, food_link_dismissed_at = now() where name = 'Pomelo';
+create temporary table antes as select id, updated_at, name, category, default_unit from public.ingredients where name = 'Kiwi'
+  and household_id = (select id from public.households where personal_for = '00000000-0000-0000-0000-0000000000f2');
+\ir ../migrations/20261207000200_link_same_name_products.sql
+do $$ begin
+  if (select f.code from public.ingredients i join public.foods f on f.id = i.food_id join antes a on a.id = i.id) is distinct from 'kiwi' then
+    raise exception 'el kiwi que ya existía no se enlazó';
+  end if;
+  if exists (select 1 from public.ingredients i join antes a on a.id = i.id
+      where (i.updated_at, i.name, i.category, i.default_unit) is distinct from (a.updated_at, a.name, a.category, a.default_unit)) then
+    raise exception 'al enlazar el kiwi cambió algo más';
+  end if;
+  if exists (select 1 from public.ingredients where name in ('Pomelo', 'patata') and food_id is not null) then
+    raise exception 'se enlazó un producto dejado como propio o un alimento que el hogar ya tenía';
+  end if;
+end $$;
+
 select 'OK: la lista común de alimentos se lee pero no se cambia, no duplica nada y cada hogar ve solo lo suyo';

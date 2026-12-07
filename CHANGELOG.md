@@ -6,6 +6,21 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.24 — 2026-12-07
+
+- Tus productos de antes de la lista común que **se llaman exactamente igual** que un alimento de la lista (por ejemplo, «Tomate» o «Lentejas») **quedan enlazados solos**, con sus calorías y nutrientes. No cambia nada más: ni el nombre, ni la categoría, ni la unidad.
+- **Enlazar tus productos**: para el resto de productos de antes de la lista común, arriba de Despensa → Productos sale un aviso con cuántos quedan y el botón **Revisar**.
+- Para cada uno, la app propone el alimento que más se parece («Lomo de salmón noruego» → Salmón), pero **no lo aplica sola**: eliges **Enlazar**, **Elegir otro** o **Dejar como propio**.
+- Enlazar no cambia el nombre ni nada de lo que ya tienes: el producto solo gana las calorías y los nutrientes de la lista.
+- Lo que dejas como propio no vuelve a salir (y se puede enlazar después desde su ficha). En la lista de productos se ve cuáles están «en la lista común».
+
+## 0.6.23 — 2026-12-07
+
+- **Ficha de cada producto** (Despensa → Productos → lápiz): además del nombre, la categoría y la unidad, ahora ves sus **calorías y nutrientes** por 100 g (o 100 ml) y cuánto pesa una unidad o un envase.
+- Puedes **enlazar** un producto con un alimento de la lista común para que tenga sus nutrientes, cambiarlo por otro o quitar el enlace.
+- Si cambias algún dato de la lista, el cambio es **solo para tu hogar**: se marca en amarillo, ves el valor de la lista y puedes **volver al original**.
+- En tus productos propios (los que no están en la lista) puedes escribir los nutrientes a mano, mirando la etiqueta.
+
 ## 0.6.22 — 2026-12-06
 
 - **La lista común de alimentos está completa**: llegan los **congelados** (12) y las **bebidas** (22). En total, 346 alimentos con sus calorías y nutrientes, que salen al buscar en el menú, las recetas, la despensa, la compra y los tickets.
