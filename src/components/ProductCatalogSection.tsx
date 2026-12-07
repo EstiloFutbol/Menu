@@ -415,9 +415,7 @@ export default function ProductCatalogSection() {
                     <Link2 size={13} className="mr-1 inline align-[-2px]" />
                     Enlazado con «{formFood.name}»: los nutrientes y pesos salen de la lista. Si cambias alguno, el cambio es solo para tu hogar.
                   </p>
-                  <button type="button" onClick={unlinkFood} className="flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100">
-                    <Unlink size={13} /> Quitar enlace
-                  </button>
+                  <button type="button" onClick={unlinkFood} className="flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 font-medium text-neutral-600 hover:bg-neutral-100"><span className="flex items-center gap-1.5 text-xs"><Unlink size={13} /> Quitar enlace</span></button>
                 </div>
               : <p className="mt-2 text-xs leading-5 text-neutral-500">Producto propio. Enlázalo con un alimento de la lista para que tenga sus nutrientes, o escríbelos tú (los tienes en la etiqueta).</p>}
           </> : <p className="mt-2 text-xs leading-5 text-neutral-500">No se ha podido cargar la lista común. Puedes escribir los nutrientes a mano.</p>}
@@ -432,9 +430,7 @@ export default function ProductCatalogSection() {
                 <option value="100ml">{basisLabel('100ml')}</option>
               </select>
             </h3>
-            {formFood && changedKeys.length > 0 && <button type="button" onClick={restoreFromList} className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100">
-              <RotateCcw size={13} /> Volver al original
-            </button>}
+            {formFood && changedKeys.length > 0 && <button type="button" onClick={restoreFromList} className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 font-medium text-neutral-600 hover:bg-neutral-100"><span className="flex items-center gap-1.5 text-xs"><RotateCcw size={13} /> Volver al original</span></button>}
           </div>
           {formFood && changedKeys.length > 0 && <p className="mt-2 rounded-2xl bg-amber-50 px-4 py-2.5 text-xs leading-5 text-amber-800">
             Has cambiado {changedKeys.length === 1 ? '1 dato' : `${changedKeys.length} datos`} de la lista, solo para tu hogar. Debajo de cada uno ves el de la lista.
@@ -479,7 +475,7 @@ export default function ProductCatalogSection() {
         <Link2 size={15} className="mr-1.5 inline align-[-3px]" />
         Tienes <strong>{pendingLinks.length === 1 ? '1 producto' : `${pendingLinks.length} productos`} sin enlazar</strong> con la lista común. Enlazados tienen calorías y nutrientes.
       </p>
-      <button type="button" onClick={() => { setReviewing(true); setReviewPicking(null); setReviewError(null) }} className="shrink-0 rounded-2xl bg-marca px-4 py-2 text-sm font-medium text-white">Revisar</button>
+      <button type="button" onClick={() => { setReviewing(true); setReviewPicking(null); setReviewError(null) }} className="shrink-0 rounded-2xl bg-marca px-4 py-2 font-medium text-white"><span className="text-sm">Revisar</span></button>
     </div>}
 
     <div className="grid grid-cols-2 gap-3">
@@ -536,17 +532,17 @@ export default function ProductCatalogSection() {
                       </div>
                     : <p className="mt-1 text-xs text-neutral-500">{suggestion ? <>Sugerencia: <strong className="text-neutral-800">{suggestion.name}</strong></> : 'Sin sugerencia en la lista.'}</p>}
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {chosen && <button type="button" disabled={busy} onClick={() => void linkProduct(product, chosen.id)} className="rounded-xl bg-marca px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
-                      Enlazar con «{chosen.name}»
+                    {chosen && <button type="button" disabled={busy} onClick={() => void linkProduct(product, chosen.id)} className="rounded-xl bg-marca px-3 py-1.5 font-medium text-white disabled:opacity-50">
+                      <span className="text-xs">Enlazar con «{chosen.name}»</span>
                     </button>}
-                    {!picking && <button type="button" disabled={busy} onClick={() => setReviewPicking({ productId: product.id, foodId: '' })} className="rounded-xl border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
-                      {suggestion ? 'Elegir otro' : 'Elegir'}
+                    {!picking && <button type="button" disabled={busy} onClick={() => setReviewPicking({ productId: product.id, foodId: '' })} className="rounded-xl border border-neutral-200 px-3 py-1.5 font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+                      <span className="text-xs">{suggestion ? 'Elegir otro' : 'Elegir'}</span>
                     </button>}
-                    {picking && <button type="button" disabled={busy} onClick={() => setReviewPicking(null)} className="rounded-xl border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
-                      Cancelar
+                    {picking && <button type="button" disabled={busy} onClick={() => setReviewPicking(null)} className="rounded-xl border border-neutral-200 px-3 py-1.5 font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+                      <span className="text-xs">Cancelar</span>
                     </button>}
-                    <button type="button" disabled={busy} onClick={() => void keepOwn(product)} className="rounded-xl px-3 py-1.5 text-xs font-medium text-neutral-500 hover:bg-neutral-100 disabled:opacity-50">
-                      Dejar como propio
+                    <button type="button" disabled={busy} onClick={() => void keepOwn(product)} className="rounded-xl px-3 py-1.5 font-medium text-neutral-500 hover:bg-neutral-100 disabled:opacity-50">
+                      <span className="text-xs">Dejar como propio</span>
                     </button>
                   </div>
                 </article>

@@ -4,7 +4,9 @@ import { friendlyError } from '../lib/errors'
 import { guessCategory, matchCatalogName, parseRecipeText } from '../lib/recipe-import'
 import { supabase } from '../lib/supabase'
 import { matchesSearch, rankBySearch } from '../lib/search'
-import { findFoodByName, foodSearchText, loadAvailableFoods, type CatalogFood } from '../lib/foods'
+import { emptyProfiles, findFoodByName, foodSearchText, loadAvailableFoods, loadNutritionProfiles, type CatalogFood, type NutritionProfiles } from '../lib/foods'
+import { calculatedRecipe, recipeNutrition, type NutritionLine, type RecipeNutrition } from '../lib/nutrition'
+import { MainNutrients, MissingNotes, RecipeNutritionSummary } from './NutritionBits'
 import { useTutorial } from '../lib/tutorial'
 import { NumberInput } from './NumberInput'
 import { setLeaveGuard } from '../lib/leave-guard'
@@ -267,6 +269,8 @@ export default function RecipesSection() {
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
   const [foods, setFoods] = useState<CatalogFood[]>([])
+  // Para calcular calorías y nutrientes con los ingredientes.
+  const [profiles, setProfiles] = useState<NutritionProfiles>(emptyProfiles)
   const [mode, setMode] = useState<'list' | 'form'>('list')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm())
@@ -296,6 +300,8 @@ export default function RecipesSection() {
       supabase.from('ingredients').select('id, name, category, default_unit').order('name'),
       loadAvailableFoods(),
     ])
+    // Las calorías no frenan la carga de las recetas.
+    void loadNutritionProfiles().then(setProfiles)
 
     if (recipeError || ingredientError) {
       setError(friendlyError(recipeError ?? ingredientError, 'No se pudieron cargar los datos.'))
@@ -317,6 +323,23 @@ export default function RecipesSection() {
   useTutorial('recetas', !loading && mode === 'list' && !importOpen)
 
   const filteredRecipes = recipes.filter((recipe) => matchesSearch(recipe.name, search))
+
+  const nutritionById = useMemo(() => new Map<string, RecipeNutrition>(recipes.map((recipe) => [recipe.id, recipeNutrition(recipe,
+    recipe.recipe_ingredients.map((item) => ({
+      profile: profiles.byProduct.get(item.ingredient.id), name: item.ingredient.name, quantity: Number(item.quantity), unit: item.unit,
+    })))])), [recipes, profiles])
+
+  // En el formulario: el cálculo con los ingredientes tal como están ahora.
+  const formCalculation = useMemo(() => {
+    const lines: NutritionLine[] = form.ingredients
+      .filter((item) => item.name.trim() && Number(item.quantity) > 0)
+      .map((item) => ({
+        profile: (item.ingredientId ? profiles.byProduct.get(item.ingredientId) : undefined) ?? profiles.foodByName(item.name),
+        name: item.name.trim(), quantity: Number(item.quantity), unit: item.unit,
+      }))
+    return calculatedRecipe(lines, Number(form.servings) || 1)
+  }, [form.ingredients, form.servings, profiles])
+  const formHasManual = [form.calories, form.protein, form.carbs, form.fiber, form.fat, form.sugar].some((value) => value.trim() !== '')
 
   const startCreate = () => {
     setEditingId(null)
@@ -625,7 +648,18 @@ export default function RecipesSection() {
         <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
           <div>
             <h2 className="text-base font-semibold">Información nutricional</h2>
-            <p className="mt-1 text-sm text-neutral-500">Valores por ración.</p>
+            <p className="mt-1 text-sm text-neutral-500">Por ración. Si lo dejas vacío, se calcula con los ingredientes.</p>
+          </div>
+          <div className="mt-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Calculado con los ingredientes (aprox.)</p>
+              {formHasManual && formCalculation.source === 'calculated' && <button type="button" onClick={() => setForm({ ...form, calories: '', protein: '', carbs: '', fiber: '', fat: '', sugar: '' })} className="rounded-xl bg-marca px-3 py-1.5 font-medium text-white"><span className="text-xs">Usar el cálculo</span></button>}
+            </div>
+            {formCalculation.source === 'calculated'
+              ? <div className="mt-2"><MainNutrients values={formCalculation.perServing} /></div>
+              : <p className="mt-2 text-xs leading-5 text-neutral-500">Aún no se puede calcular: ningún ingrediente tiene calorías{form.ingredients.length ? '' : ' (añade ingredientes)'}.</p>}
+            {formHasManual && <p className="mt-2 text-xs leading-5 text-amber-800">Ahora mandan los valores escritos a mano (abajo). Con «Usar el cálculo» se vacían y la receta usa el cálculo.</p>}
+            {formCalculation.missing.length > 0 && <div className="mt-2"><MissingNotes nutrition={formCalculation} /></div>}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
             {[
@@ -728,14 +762,7 @@ export default function RecipesSection() {
                 {recipe.preparation_minutes !== null && <span className="flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1"><Clock3 size={12} /> {recipe.preparation_minutes} min</span>}
                 <span className="rounded-full bg-neutral-100 px-2.5 py-1">{recipe.recipe_ingredients.length} ingredientes</span>
               </div>
-              <div className="mt-4 border-t border-neutral-100 pt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Por ración</p>
-                <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                  <div><p className="font-semibold">{recipe.calories_per_serving ?? '—'}</p><p className="text-xs text-neutral-400">kcal</p></div>
-                  <div><p className="font-semibold">{recipe.protein_g_per_serving ?? '—'}</p><p className="text-xs text-neutral-400">proteína</p></div>
-                  <div><p className="font-semibold">{recipe.carbs_g_per_serving ?? '—'}</p><p className="text-xs text-neutral-400">carbos</p></div>
-                </div>
-              </div>
+              <RecipeNutritionSummary nutrition={nutritionById.get(recipe.id) ?? recipeNutrition(recipe, [])} />
             </article>
           ))}
         </div>
