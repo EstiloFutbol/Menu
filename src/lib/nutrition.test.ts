@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changedFromList, effectiveFacts, emptyFacts, factsProblems, factsToSave, formatFact, pickFacts, type ProductFacts } from './nutrition'
+import { changedFromList, dayNutrition, effectiveFacts, emptyFacts, factsProblems, factsToSave, formatFact, formatNutrient, lineAmount, missingText, pickFacts, recipeNutrition, sumNutrition, type NutritionProfile, type ProductFacts } from './nutrition'
 
 const leche: ProductFacts = {
   ...emptyFacts(),
@@ -65,5 +65,79 @@ describe('ficha del producto', () => {
     expect(formatFact(2.5)).toBe('2,5')
     expect(formatFact(1030)).toBe('1030')
     expect(formatFact(null)).toBe('')
+  })
+})
+
+describe('cálculo de calorías', () => {
+  const profile = (name: string, facts: Partial<ProductFacts>, density: number | null = null): NutritionProfile => ({ name, facts: { ...emptyFacts(), nutrition_basis: '100g', ...facts }, density })
+  const arroz = profile('Arroz', { kcal: 354, protein_g: 6.7, carbs_g: 79, fat_g: 0.6, package_weight_g: 1000 })
+  const huevo = profile('Huevos', { kcal: 141, protein_g: 12.4, fat_g: 9.9, unit_weight_g: 55 })
+  const aceite = profile('Aceite de oliva', { kcal: 899, fat_g: 99.9 }, 0.92)
+  const lecheMl = profile('Leche', { ...leche }, 1.03)
+  const pan = profile('Pan de molde', { kcal: 265 })
+  const salsa = profile('Salsa de la abuela', {})
+
+  it('pasa cada unidad a gramos (o ml)', () => {
+    expect(lineAmount(2, 'kg', arroz)).toEqual({ grams: 2000, ml: 2000 })
+    expect(lineAmount(2, 'unidad', huevo)).toEqual({ grams: 110, ml: 110 })
+    expect(lineAmount(1, 'paquete', arroz)).toEqual({ grams: 1000, ml: 1000 })
+    expect(lineAmount(2, 'cucharada', aceite)).toEqual({ ml: 30, grams: 30 * 0.92 })
+    expect(lineAmount(1, 'unidad', pan)).toBe('sin-peso-unidad')
+    expect(lineAmount(1, 'lata', pan)).toBe('sin-peso-envase')
+  })
+
+  it('suma lo que se puede contar y dice lo que falta', () => {
+    const result = sumNutrition([
+      { profile: arroz, quantity: 200, unit: 'g' },
+      { profile: huevo, quantity: 2, unit: 'unidad' },
+      { profile: pan, quantity: 2, unit: 'unidad' },
+      { profile: salsa, quantity: 50, unit: 'g' },
+      { profile: null, name: 'Algo sin guardar', quantity: 1, unit: 'g' },
+    ])
+    expect(result.counted).toBe(2)
+    expect(result.totals.kcal).toBeCloseTo(708 + 155.1)
+    expect(result.totals.protein_g).toBeCloseTo(13.4 + 13.64)
+    expect(result.missing).toEqual([
+      { name: 'Pan de molde', reason: 'sin-peso-unidad' },
+      { name: 'Salsa de la abuela', reason: 'sin-datos' },
+      { name: 'Algo sin guardar', reason: 'sin-datos' },
+    ])
+    expect(missingText(result.missing[0])).toBe('falta el peso de 1 unidad de «Pan de molde»')
+  })
+
+  it('usa los ml si los nutrientes son por 100 ml', () => {
+    // 1 l de leche = 1000 ml = 460 kcal, aunque pese 1030 g.
+    expect(sumNutrition([{ profile: lecheMl, quantity: 1, unit: 'l' }]).totals.kcal).toBeCloseTo(460)
+    // 1 envase de 1030 g = 1000 ml.
+    expect(sumNutrition([{ profile: lecheMl, quantity: 1, unit: 'paquete' }]).totals.kcal).toBeCloseTo(460)
+  })
+
+  it('en una receta mandan los valores escritos a mano', () => {
+    const lines = [{ profile: arroz, quantity: 400, unit: 'g' as const }]
+    const calculated = recipeNutrition({ base_servings: 4 }, lines)
+    expect(calculated.source).toBe('calculated')
+    expect(calculated.perServing.kcal).toBeCloseTo(354)
+    expect(calculated.total?.kcal).toBeCloseTo(1416)
+    const manual = recipeNutrition({ base_servings: 4, calories_per_serving: 500, protein_g_per_serving: 20 }, lines)
+    expect(manual).toEqual({ source: 'manual', perServing: { kcal: 500, protein_g: 20 }, total: null, missing: [] })
+    expect(recipeNutrition({ base_servings: 2 }, [{ profile: salsa, quantity: 1, unit: 'g' }]).source).toBe('none')
+  })
+
+  it('total del día por persona: una ración de cada receta y la parte de los productos', () => {
+    const lentejas = recipeNutrition({ base_servings: 4 }, [{ profile: arroz, quantity: 400, unit: 'g' }])
+    const sinDatos = recipeNutrition({ base_servings: 2 }, [{ profile: salsa, quantity: 1, unit: 'g' }])
+    const day = dayNutrition([
+      { meal: 'Desayuno', eatingOut: false, recipes: [], products: [{ profile: huevo, quantity: 4, unit: 'unidad' }, { profile: pan, quantity: 1, unit: 'unidad' }] },
+      { meal: 'Comida', eatingOut: false, recipes: [{ name: 'Arroz blanco', nutrition: lentejas }, { name: 'Salsa', nutrition: sinDatos }], products: [] },
+      { meal: 'Cena', eatingOut: true, recipes: [], products: [] },
+    ], 2)
+    expect(day.hasData).toBe(true)
+    expect(day.meals[0].kcal).toBeCloseTo(155.1)
+    expect(day.meals[1].kcal).toBeCloseTo(354)
+    expect(day.meals[2]).toEqual({ meal: 'Cena', kcal: null, eatingOut: true })
+    expect(day.totals.kcal).toBeCloseTo(509.1)
+    expect(day.notes).toEqual(['Falta el peso de 1 unidad de «Pan de molde».', '«Salsa» no tiene calorías.', 'Cena fuera: sin contar.'])
+    expect(formatNutrient('kcal', 1850.4)).toBe('1850')
+    expect(formatNutrient('protein_g', 25.44)).toBe('25,4')
   })
 })
