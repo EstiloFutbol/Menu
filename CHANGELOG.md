@@ -6,6 +6,10 @@ arriba es la que se ve en Ajustes → Cuenta → Sobre la app.
 - Cada cambio sube el último número (0.5.1, 0.5.2… 0.5.10…).
 - El número del medio sube solo al cerrar un hito (por ejemplo, terminar una fase). La 1.0.0 será la app terminada.
 
+## 0.6.26 — 2026-12-07
+
+- «Enlazar tus productos» ya solo enseña los productos que **se parecen** a un alimento de la lista común. Los que no se parecen a nada son productos distintos y no hay nada que revisar, así que ya no salen ni cuentan en el aviso.
+
 ## 0.6.25 — 2026-12-07
 
 - **Calorías en las recetas**: cada receta dice sus calorías, proteínas, hidratos y grasas **por ración**, calculadas con sus ingredientes. Con «Ver más» ves la tabla completa (también de toda la receta) y qué ingredientes no se han podido contar y por qué (por ejemplo, «falta el peso de 1 unidad de Pan de molde»).
