@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogFoodId, catalogValue, findFoodByName, foodKeywords, foodSearchText, withProduct } from './foods'
+import { catalogFoodId, catalogValue, findFoodByName, foodKeywords, foodSearchText, suggestFood, withProduct } from './foods'
 import { rankBySearch } from './search'
 
 const patata = { name: 'Patata', synonyms: ['Patatas', 'Papa', 'Papas'] }
@@ -44,5 +44,34 @@ describe('withProduct', () => {
     const list = [{ id: 'a', name: 'Arroz' }, { id: 'c', name: 'Cebolla' }]
     expect(withProduct(list, { id: 'b', name: 'Berenjena' }).map((item) => item.id)).toEqual(['a', 'b', 'c'])
     expect(withProduct(list, { id: 'a', name: 'Arroz' })).toHaveLength(2)
+  })
+})
+
+describe('suggestFood', () => {
+  const foods = [
+    { name: 'Tomate', synonyms: ['Tomates'] },
+    { name: 'Tomate cherry', synonyms: ['Tomates cherry'] },
+    { name: 'Salmón', synonyms: [] },
+    { name: 'Limón', synonyms: ['Limones'] },
+    { name: 'Leche', synonyms: ['Leche semidesnatada'] },
+    { name: 'Pan de molde', synonyms: [] },
+  ]
+  const suggest = (name: string) => suggestFood(foods, name)?.name
+
+  it('primero el que se llama igual', () => {
+    expect(suggest('tomates')).toBe('Tomate')
+    expect(suggest('Leche semidesnatada')).toBe('Leche')
+  })
+  it('si no, el nombre que está dentro del producto, el más largo', () => {
+    expect(suggest('Lomo de salmón noruego')).toBe('Salmón')
+    expect(suggest('Tomates cherry pera')).toBe('Tomate cherry')
+    expect(suggest('Limones de Valencia')).toBe('Limón')
+    expect(suggest('Pan de molde integral')).toBe('Pan de molde')
+  })
+  it('solo palabras enteras', () => {
+    expect(suggest('Salmonete')).toBeUndefined()
+    expect(suggest('Panceta')).toBeUndefined()
+    expect(suggest('Salsa de la abuela')).toBeUndefined()
+    expect(suggest('')).toBeUndefined()
   })
 })
