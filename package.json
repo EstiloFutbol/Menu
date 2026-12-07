@@ -16,7 +16,7 @@
     "bench:ocr": "tsx scripts/ocr-bench.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.57.4",
+    "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^0.468.0",
     "pdfjs-dist": "^6.3.289",
     "react": "^19.1.1",
