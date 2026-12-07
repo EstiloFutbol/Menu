@@ -58,7 +58,7 @@ Esta tabla ya existe y guarda los productos de cada hogar. Se amplía así:
 - **Productos propios**: sin `food_id`, con todos sus datos puestos por el hogar. Es lo que ahora se llama «Crear producto».
 - **Ocultar**: un hogar puede ocultar un alimento de la lista que no usa, para que no le salga al buscar.
 - La fila del hogar **solo se crea cuando hace falta**: al elegir el alimento por primera vez (en una receta, el menú, la despensa o la compra), al cambiarlo o al ocultarlo.
-- Los **123 productos básicos** que la app copia a cada hogar nuevo desde noviembre siguen copiándose mientras la lista no esté completa. En los hogares nuevos quedan enlazados solos a la lista; en los que ya existían, no (se enlazan a mano en la fase 2). Cuando la lista cubra todas las categorías, se dejará de copiarlos.
+- Los **123 productos básicos** se siguen copiando a cada hogar nuevo, para que todos los tengan por defecto (decisión del 6/12). En los hogares nuevos quedan enlazados solos a la lista; en los que ya existían, no (se enlazan a mano en la fase 2). El botón «Añadir productos básicos» se quita (0.6.22): ya no hace falta, porque todo sale al buscar.
 - Sigue con RLS por hogar, como ahora.
 
 ### 3. Lo que ve cada hogar al buscar
@@ -113,6 +113,10 @@ Cada fase va en una o varias PR, con su versión 0.6.x y su entrada en el CHANGE
 
 - ✅ Migración con `foods`, las columnas nuevas de `ingredients`, la vista `available_foods`, la función `use_food` y el enlace automático de los productos nuevos (0.6.18).
 - ✅ Primer bloque: fruta y verdura, 96 alimentos (0.6.18).
+- ✅ Segundo bloque: carne (43) y pescado y marisco (34) (0.6.19).
+- ✅ Tercer bloque: lácteos y huevos (29) y panadería (16) (0.6.20).
+- ✅ Cuarto bloque: despensa (67) y salsas y condimentos (27) (0.6.21).
+- ✅ Último bloque: congelados (12) y bebidas (22) (0.6.22). **La lista está completa: 346 alimentos.**
 - La lista se escribe **por bloques de categorías, una PR por bloque**: frutas y verduras; carnes y pescados; lácteos y huevos; legumbres, cereales y pasta; despensa seca y conservas; bebidas; etc.
   - En cada PR el propietario ve el bloque como una tabla legible (nombre, sinónimos, unidad, pesos y nutrientes) y pide cambios antes de mergear.
   - Los nutrientes son valores orientativos del alimento tal como se suele comprar (crudo, salvo que el nombre diga otra cosa, como «Garbanzos cocidos»).
