@@ -25,8 +25,8 @@ jobs:
           GH_TOKEN: ${{ secrets.CENTRO_MANDO_TOKEN }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Falta el secreto CENTRO_MANDO_TOKEN: no se ha pedido la publicación. Lánzala a mano en el centro de mando (Actions → «Menu · publicación nocturna» → publicar)."
+            echo "::error::Falta el secreto CENTRO_MANDO_TOKEN: no se ha pedido la publicación. Lánzala a mano en el centro de mando (Actions → «Menu · publicación y copia diaria» → publicar)."
             exit 1
           fi
           gh workflow run menu-publicar.yml -R EstiloFutbol/centro-de-mando --ref claude/main -f accion=publicar
-          echo "::notice::Publicación pedida. Se sigue en el centro de mando: Actions → «Menu · publicación nocturna»."
+          echo "::notice::Publicación pedida. Se sigue en el centro de mando: Actions → «Menu · publicación y copia diaria»."
